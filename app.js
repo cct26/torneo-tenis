@@ -172,7 +172,7 @@ function vLlaves(mm){if(!mm.cs.length)return vacio(mm);if(!mm.cs.includes(S.cat)
   const qual=fija||!c.tam?'':`<div class="qual">${c.list.map((x,i)=>`<span><b>${i+1}</b>${nm(x.n)} · ${x.lab}</span>`).join('')}</div>`;
   const br=rs.length?'<div class="br">'+rs.map((ms,r)=>`<div class="rd"><h3>${rname(ms.length)}</h3><div class="rdm">${ms.map(m=>{
       const side=(e,n,s,ww)=>`<div class="${e?(ww?'w':''):'tbd'}"><span>${e?nm(n):(r===0?'BYE':'Por definir')}</span>${s?`<span class="s">${s}</span>`:''}</div>`;
-      const sc=m.res?(m.res.wo?'W.O.':esc(m.res.s)):'';const w=m.w;
+      const w=m.w;const sc=m.res?(m.res.wo?'W.O.':esc(w&&w===m.eb?String(m.res.s).trim().split(/[\s,;]+/).map(x=>x.split(/[-\/]/).reverse().join('-')).join(' '):m.res.s)):'';
       const when=m.f||m.h?`<div class="tbd" style="font-size:13px">${m.st?(m.st==='lluvia'?'Lluvia · por reprogramar':'Por reprogramar'):fmtF(m.f)+(m.h?' '+m.h:'')}</div>`:'';
       const inner=side(m.ea,m.ja,w&&w===m.ea?sc:'',w&&w===m.ea)+side(m.eb,m.jb,w&&w===m.eb?sc:'',w&&w===m.eb)+when;
       return canW&&m.ea&&m.eb?`<button class="km" data-m="${esc(m.rid)}">${inner}</button>`:`<div class="km">${inner}</div>`}).join('')}</div></div>`).join('')+'</div>':'';
