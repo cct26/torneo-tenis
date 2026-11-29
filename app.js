@@ -177,8 +177,9 @@ function vLlaves(mm){if(!mm.cs.length)return vacio(mm);if(!mm.cs.includes(S.cat)
       const inner=side(m.ea,m.ja,w&&w===m.ea?sc:'',w&&w===m.ea)+side(m.eb,m.jb,w&&w===m.eb?sc:'',w&&w===m.eb)+when;
       return canW&&m.ea&&m.eb?`<button class="km" data-m="${esc(m.rid)}">${inner}</button>`:`<div class="km">${inner}</div>`}).join('')}</div></div>`).join('')+'</div>':'';
   const pt=puntos(mm,cat,rs);
-  const pts=`<div class="pts"><h3>Puntos para la Copa</h3>${pt.length?pt.map(([n,l,p])=>`<div><span>${nm(n)} · ${l}</span><b>${p.toLocaleString('es-MX')} pts</b></div>`).join(''):'<p class="note">Aparecen al definirse semifinales y final: campeón 1,000, finalista 800, semifinalista 600.</p>'}</div>`;
-  return chips+`<p class="note">${estado} Por omisión avanzan los primeros de grupo y, si faltan lugares, los mejores segundos; se evita que dos del mismo grupo se crucen en la primera ronda. Ajusta tamaño o cruces según el comité.</p>`+tools+seeds+qual+br+pts}
+  const pts=pt.length||canW?`<div class="pts"><h3>Puntos para la Copa</h3>${pt.length?pt.map(([n,l,p])=>`<div><span>${nm(n)} · ${l}</span><b>${p.toLocaleString('es-MX')} pts</b></div>`).join(''):'<p class="note">Aparecen al definirse semifinales y final: campeón 1,000, finalista 800, semifinalista 600.</p>'}</div>`:'';
+  const nota=canW?`<p class="note">${estado} Por omisión avanzan los primeros de grupo y, si faltan lugares, los mejores segundos; se evita que dos del mismo grupo se crucen en la primera ronda. Ajusta tamaño o cruces según el comité.</p>`:'';
+  return chips+nota+tools+seeds+qual+br+pts}
 
 function vFicha(mm,id,quien){const e=mm.E[id],g=mm.G.find(x=>x.m.includes(id));
   const ms=[...mm.GM.filter(m=>m.ea===id||m.eb===id),...koMatches(mm,true).filter(m=>m.ea===id||m.eb===id)].sort(byWhen);
