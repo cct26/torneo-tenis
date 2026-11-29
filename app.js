@@ -71,9 +71,16 @@ function clasif(mm,cat){const L=(mm.c.llaves||{})[ckey(cat)]||{},tam=L.tam!==und
   let out=[];for(let p=0;p<6&&out.length<tam;p++){const tier=T.filter(t=>t.st[p]&&!t.st[p].ret).map(t=>({s:t.st[p],g:t.g.n,lab:(p+1)+'º G'+t.g.n})).sort(cmp);out=out.concat(tier)}
   return{list:out.slice(0,tam).map(x=>({e:x.s.e,n:x.s.n,lab:x.lab,g:x.g})),done:T.length>0&&T.every(t=>t.done),tam,T}}
 function orden(n){if(n===1)return[1];return orden(n/2).flatMap(x=>[x,n+1-x])}
+function mitades(sl,L){const n=sl.length;if(n<4)return;const H=i=>i<n/2?0:1,sk=x=>x?L.indexOf(x):99;
+  for(let p=0;p<4;p++){let ch=false;const ids=sl.map((x,i)=>i).filter(i=>sl[i]).sort((a,b)=>sk(sl[b])-sk(sl[a]));
+    for(const i of ids){const x=sl[i];if(!sl.some((y,j)=>j!==i&&y&&y.g===x.g&&H(j)===H(i)&&sk(y)<sk(x)))continue;let best=-1,bd=1e9;
+      for(let j=0;j<n;j++){if(H(j)===H(i))continue;const y=sl[j];if(sl.some((z,k)=>k!==j&&z&&H(k)===H(j)&&z.g===x.g))continue;if(y&&sl.some((z,k)=>k!==i&&z&&H(k)===H(i)&&z.g===y.g))continue;const d=Math.abs(sk(y)-sk(x));if(d<bd){bd=d;best=j}}
+      if(best>=0){sl[i]=sl[best];sl[best]=x;ch=true}}
+    if(!ch)break}}
 function slots(mm,cat){const c=clasif(mm,cat),L=(mm.c.llaves||{})[ckey(cat)];
   if(L&&Array.isArray(L.sem)&&L.sem.length===c.tam)return{sl:L.sem.map(e=>e&&mm.E[e]?{e,n:nombreE(mm.E[e]),lab:''}:null),fija:true,c};
   const sl=orden(c.tam||1).map(k=>c.list[k-1]||null);if(!c.tam)return{sl:[],fija:false,c};
+  mitades(sl,c.list);
   for(let i=0;i<sl.length;i+=2){const a=sl[i],b=sl[i+1];if(a&&b&&a.g===b.g){for(let j=1;j<sl.length;j+=2){if(j===i+1)continue;const o=sl[j-1],x=sl[j];if(x&&o&&x.g!==a.g&&o.g!==b.g){sl[i+1]=x;sl[j]=b;break}}}}
   return{sl,fija:false,c}}
 function rondas(mm,cat){const{sl}=slots(mm,cat);let ent=sl.map(x=>x?x.e:null),rs=[],r=0;const ck=ckey(cat),KO=mm.c.ko||{};
@@ -178,7 +185,7 @@ function vLlaves(mm){if(!mm.cs.length)return vacio(mm);if(!mm.cs.includes(S.cat)
       return canW&&m.ea&&m.eb?`<button class="km" data-m="${esc(m.rid)}">${inner}</button>`:`<div class="km">${inner}</div>`}).join('')}</div></div>`).join('')+'</div>':'';
   const pt=puntos(mm,cat,rs);
   const pts=pt.length||canW?`<div class="pts"><h3>Puntos para la Copa</h3>${pt.length?pt.map(([n,l,p])=>`<div><span>${nm(n)} · ${l}</span><b>${p.toLocaleString('es-MX')} pts</b></div>`).join(''):'<p class="note">Aparecen al definirse semifinales y final: campeón 1,000, finalista 800, semifinalista 600.</p>'}</div>`:'';
-  const nota=canW?`<p class="note">${estado} Por omisión avanzan los primeros de grupo y, si faltan lugares, los mejores segundos; se evita que dos del mismo grupo se crucen en la primera ronda. Ajusta tamaño o cruces según el comité.</p>`:'';
+  const nota=canW?`<p class="note">${estado} Por omisión avanzan los primeros de grupo y, si faltan lugares, los mejores segundos; los del mismo grupo van en mitades opuestas de la llave (solo podrían enfrentarse en la final). Ajusta tamaño o cruces según el comité.</p>`:'';
   return chips+nota+tools+seeds+qual+br+pts}
 
 function vFicha(mm,id,quien){const e=mm.E[id],g=mm.G.find(x=>x.m.includes(id));
