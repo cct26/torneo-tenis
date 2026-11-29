@@ -29,7 +29,7 @@ function parse(s){const t=String(s||'').trim().split(/[\s,;]+/).filter(Boolean);
 function outcome(r){if(!r)return null;
   if(r.wo==='a'||r.wo==='b'){const a=r.wo==='a';return{w:r.wo,wo:1,sa:a?2:0,sb:a?0:2,ga:a?12:0,gb:a?0:12}}
   const p=parse(r.s);if(!p)return null;let sa=0,sb=0,ga=0,gb=0;
-  p.sets.forEach(([a,b],i)=>{a>b?sa++:sb++;if(i===2&&Math.max(a,b)>=10){a>b?ga++:gb++}else{ga+=a;gb+=b}});
+  p.sets.forEach(([a,b],i)=>{a>b?sa++:sb++;if(i===2){if(a>b){ga+=7;gb+=6}else{ga+=6;gb+=7}}else{ga+=a;gb+=b}});
   return{w:p.w,sa,sb,ga,gb}}
 const scoreTxt=r=>r.virt?'W.O.<small>abandono</small>':r.wo?'W.O.'+(r.ab?'<small>default</small>':''):esc(String(r.s).replace(/[,;]+/g,' '));
 
@@ -154,7 +154,7 @@ function vGrupos(mm){if(!mm.cs.length)return vacio(mm);
   if(!mm.cs.includes(S.cat))S.cat=mm.cs[0];
   const gs=S.q?mm.G.filter(g=>g.m.some(e=>e&&hit(nombreE(mm.E[e])))):mm.G.filter(g=>g.cat===S.cat);
   const sueltos=S.q?[]:Object.entries(mm.E).filter(([id,e])=>e.cat===S.cat&&!mm.G.some(g=>g.m.includes(id)));
-  return (S.q?'':catChips(mm,'cat',S.cat,false))+`<p class="note">Desempate: partidos ganados; si empatan dos, el que ganó entre ellos; si empatan tres, % de sets y luego % de juegos. ● = clasificado a la fase final (se marca cuando terminan todos los grupos de la categoría).</p>`+
+  return (S.q?'':catChips(mm,'cat',S.cat,false))+`<p class="note">Desempate: partidos ganados; si empatan dos, el que ganó entre ellos; si empatan tres, % de sets y luego % de juegos (la supermuerte cuenta como 7-6). ● = clasificado a la fase final (se marca cuando terminan todos los grupos de la categoría).</p>`+
    (canW&&!S.q?`<div class="tools"><button class="btn" data-newg="1">Nuevo grupo en Cat. ${esc(S.cat)}</button></div>`:'')+
    (sueltos.length?`<p class="note"><b>Sin grupo:</b> ${sueltos.map(([,e])=>esc(nombreE(e))).join(', ')}</p>`:'')+
    (gs.length?`<div class="grid">${gs.map(g=>cardGrupo(mm,g)).join('')}</div>`:'<p class="empty">Sin grupos.</p>')}
