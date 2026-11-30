@@ -677,7 +677,7 @@ $('view').addEventListener('change',async e=>{const t=e.target,k=K();
   if(t.id==='oBan'&&t.files[0]){setSt('Subiendo banner…');try{const f=await achica(t.files[0],2000);const a=await assets.upload(f,'banners');await db.doc('torneos/'+S.tid).update({banner:a.url});setSt('');S.msg='Banner actualizado.';render()}catch(err){setSt('No se pudo subir el banner.')}return}
   if(t.id==='oPost'&&t.files[0]){try{const a=await assets.upload(t.files[0]);await db.doc('torneos/'+S.tid).update({poster:a.url});S.msg='Póster actualizado.';render()}catch(err){setSt('No se pudo subir el póster.')}return}
 });
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;const v=b.dataset.v;if(v==='juego'){location.href='juego.html';return}if(v==='S'||v==='D'){S.view=v;S.mod=v;S.fecha='';S.cat='';S.fcat=''}location.hash=v==='avisos'?'avisos':v==='conv'?'convocatoria':v==='org'?'organizar':(v==='S'?'singles':'dobles')+'-'+(S.rama==='F'?'femenil':'varonil')});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;const v=b.dataset.v;if(v==='juego'){location.href='juego.html?t='+encodeURIComponent(S.tid||'');return}if(v==='S'||v==='D'){S.view=v;S.mod=v;S.fecha='';S.cat='';S.fcat=''}location.hash=v==='avisos'?'avisos':v==='conv'?'convocatoria':v==='org'?'organizar':(v==='S'?'singles':'dobles')+'-'+(S.rama==='F'?'femenil':'varonil')});
 const hashOf=()=>(S.mod==='S'?'singles':'dobles')+'-'+(S.rama==='F'?'femenil':'varonil');
 function route(){const h=location.hash.slice(1);let m;
   if(h==='avisos')S.view='avisos';else if(h==='convocatoria')S.view='conv';else if(h==='organizar')S.view='org';
