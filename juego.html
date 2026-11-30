@@ -51,6 +51,21 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rend
 .btns button:active,.btns button.on{transform:translateY(3px);box-shadow:0 2px 0 #0007}
 #bA{background:var(--mag);color:#fff;width:96px;height:96px;margin-bottom:22px}
 #bB{background:var(--lime);color:var(--navyd)}
+.row2{display:flex;gap:8px;width:min(100%,300px)}
+.row2 button{flex:1;min-height:46px;border-radius:12px;border:2px solid #ffffff40;background:#ffffff14;color:#fff;font:800 14px Montserrat;cursor:pointer}
+.rk{list-style:none;margin:0;padding:0;width:min(100%,330px);display:grid;gap:5px}
+.rk li{display:grid;grid-template-columns:30px minmax(0,1fr) auto auto;gap:8px;align-items:center;background:#ffffff12;border-radius:10px;padding:8px 10px;text-align:left}
+.rk li b{font:400 16px var(--hd);color:var(--lime)}
+.rk li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+.rk li em{font-style:normal;font-weight:800;white-space:nowrap}
+.rk li em small{color:#aeb5ff;font-weight:700;margin-left:4px}
+.rk li button{border:0;background:var(--mag);color:#fff;border-radius:8px;width:32px;height:32px;font-weight:800;cursor:pointer}
+.lob{width:min(100%,320px);display:grid;gap:8px}
+.lob button{min-height:50px;border-radius:12px;border:2px solid var(--teal);background:#2cc4bd26;color:#fff;font:800 15px Montserrat;cursor:pointer;padding:6px 10px}
+.code{display:block;font:400 42px var(--hd);color:var(--lime);letter-spacing:6px;margin-top:4px}
+.ov input.cod{text-transform:uppercase;letter-spacing:6px;text-align:center;font:400 22px var(--hd)}
+.st{min-height:20px;color:#fff!important;font-weight:800}
+.st.err{color:#ffb3d1!important}
 #kb{display:none;margin:8px 0 0;color:#aeb5ff;font-size:13px;text-align:center}
 @media (pointer:fine){#pad{display:none}#kb{display:block}}
 </style></head>
@@ -70,20 +85,39 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rend
     <h1>Mini Tenis<small>Campestre</small></h1>
     <p class="lema">Mientras esperas tu partido, ¡diviértete con este minijuego!</p>
     <a class="lnk" href="./" id="back2">← Volver al torneo</a>
-    <label>Tu nombre<input type="text" id="iName" maxlength="10" placeholder="Tú" autocomplete="off"></label>
+    <label>Tu nombre<input type="text" id="iName" maxlength="14" placeholder="Tú" autocomplete="off"></label>
     <label>Rival<div class="seg" id="sLvl"><button data-v="0">Cat. D<small>Fácil</small></button><button data-v="1">Cat. B<small>Normal</small></button><button data-v="2">Abierta<small>Difícil</small></button></div></label>
     <label>Partido<div class="seg" id="sLen"><button data-v="1">1 juego</button><button data-v="3">A 3 juegos</button><button data-v="4">A 4 juegos</button></div></label>
     <label class="chk"><input type="checkbox" id="iSnd"> Sonido</label>
+    <label class="chk"><input type="checkbox" id="iRk"> Subir mis partidos al ranking</label>
     <button class="big" id="bGo">Jugar</button>
+    <div class="row2"><button id="bRank">🏆 Ranking</button><button id="bNet">📶 Reta en línea</button></div>
     <p>Muévete con la palanca y toca <b>GOLPE</b> cuando la pelota llegue a ti. Mientras golpeas, inclina la palanca a un lado para apuntar. <b>GLOBO</b> manda la pelota alta y profunda. Para sacar: toca GOLPE para lanzar la pelota y otra vez arriba para pegarle.</p>
     <p class="rec" id="rec"></p>
   </div></div>
   <div class="ov" id="pausa" hidden><div class="in"><h1>Pausa</h1><button class="big" id="bCont">Seguir</button><button class="lnk" id="bMenu">Salir al menú</button></div></div>
+  <div class="ov" id="rank" hidden><div class="in"><h1>Ranking<small>Mini Tenis</small></h1>
+    <div class="seg" id="sRk"><button data-v="0">Cat. D</button><button data-v="1">Cat. B</button><button data-v="2">Abierta</button><button data-v="3">Retas</button></div>
+    <div id="rList"></div>
+    <p class="rec">Se ordena por partidos ganados; si hay empate, por % de victorias y luego por diferencia de juegos.</p>
+    <button class="big" id="bRkX">Cerrar</button></div></div>
+  <div class="ov" id="net" hidden><div class="in"><h1>Reta en línea<small>1 contra 1</small></h1>
+    <p>Juega contra otra persona, cada quien en su celular.</p>
+    <label>Tu nombre<input type="text" id="iName2" maxlength="14" placeholder="Tu nombre" autocomplete="off"></label>
+    <label>Partido<div class="seg" id="sLen2"><button data-v="1">1 juego</button><button data-v="3">A 3 juegos</button><button data-v="4">A 4 juegos</button></div></label>
+    <button class="big" id="bCrear">Crear reta</button>
+    <p class="st" id="nSt" aria-live="polite"></p>
+    <div class="lob" id="nLob"></div>
+    <label>¿Te pasaron un código?<input type="text" class="cod" id="iCod" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters"></label>
+    <button class="lnk" id="bUnir">Unirme con el código</button>
+    <button class="lnk" id="bNetX">← Volver</button></div></div>
   <div class="ov" id="fin" hidden><div class="in"><h1 id="fT"></h1><p id="fS"></p><button class="big" id="bRev">Revancha</button><button class="lnk" id="bMenu2">Cambiar rival</button></div></div>
 </div>
 <div id="pad"><div id="stick" aria-label="Palanca para moverte"><div id="knob"></div></div>
   <div class="btns"><button id="bB">Globo</button><button id="bA">Golpe</button></div></div>
 <p id="kb">Flechas o WASD: moverte · Z o espacio: golpe · X: globo · P: pausa</p>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
 <script>
 'use strict';
 // ---------- constantes de cancha (metros) ----------
@@ -101,7 +135,12 @@ const PTS=['0','15','30','40'];
 // ---------- estado ----------
 const store={get(k,d){try{const v=localStorage.getItem('mt-'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('mt-'+k,JSON.stringify(v))}catch(e){}}};
 const coarse=matchMedia('(pointer:coarse)').matches;
-const G={state:'menu',lvl:store.get('lvl',0),need:store.get('need',3),assist:false,snd:store.get('snd',true),name:store.get('name',''),
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+// torneo y conexión (ranking y retas en línea)
+const TID=(()=>{let t='';try{t=new URLSearchParams(location.search).get('t')||''}catch(e){}t=t||store.get('tid','')||'general';store.set('tid',t);return t})();
+let sb=null;try{const C=window.TORNEO_CFG;if(C&&window.supabase)sb=window.supabase.createClient(C.url,C.anonKey,{auth:{persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}})}catch(e){sb=null}
+const NET={host:false,ready:false,ch:null,code:'',opp:'',uid:Math.random().toString(36).slice(2,10),last:0,lastSnap:0,lastPos:0,lastPosS:'',pid:0,ev:[],cp:{x:0,z:12.3,run:false},op:{x:0,z:12.3,run:false},myHitT:-1e9,rev:[false,false],tries:0,timer:null};
+const G={state:'menu',mode:'cpu',pend:null,rank:store.get('rank',true),lvl:store.get('lvl',0),need:store.get('need',3),assist:false,snd:store.get('snd',true),name:store.get('name',''),
   pts:[0,0],games:[0,0],server:'P',serveN:1,deuce:true,srvSide:1,boxSign:-1,timer:0,next:null,toss:false,tossBy:'',
   p:{x:0,z:-12.3,swing:0,used:true,lob:false,sw:1,phase:0,run:false,tx:null},
   c:{x:0,z:12.3,swing:0,sw:1,phase:0,run:false,tx:0,tz:12,plan:false,react:0,let:false,wait:0},
@@ -117,6 +156,9 @@ function noise(dur,freq,vol){const a=audio();if(!a)return;const n=Math.floor(a.s
 const SND={hit:()=>tone(720,300,.08,'square',.12),bounce:()=>tone(240,160,.05,'triangle',.18),net:()=>noise(.18,300,.5),
   win:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,f,.09,'square',.08,i*.08));noise(.9,1400,.35)},lose:()=>{tone(392,196,.3,'square',.08);tone(262,131,.35,'square',.06,.18)},
   out:()=>tone(180,90,.2,'sawtooth',.06),toss:()=>tone(300,500,.12,'triangle',.08)};
+function sfx(k){SND[k]();if(G.mode==='net'&&NET.host)NET.ev.push(['s',k])}
+function netEv(e){if(G.mode==='net'&&NET.host)NET.ev.push(e)}
+const rivalName=()=>G.mode==='net'?(NET.opp||'Rival'):LV[G.lvl].n;
 
 // ---------- fondo (cacheado) ----------
 const bg=document.createElement('canvas');bg.width=W;bg.height=H;
@@ -175,7 +217,7 @@ function draw(){ctx.drawImage(bg,0,0);
   items.filter(i=>i.z>0).forEach(i=>i.d());ctx.drawImage(netC,0,0);items.filter(i=>i.z<=0).forEach(i=>i.d())}
 
 // ---------- marcador e interfaz ----------
-function ui(){const nm=[G.name||'Tú',LV[G.lvl].n];for(let i=0;i<2;i++){$('n'+i).textContent=nm[i];$('g'+i).textContent=G.games[i];$('s'+i).textContent=(G.server==='P')===(i===0)?'●':''}
+function ui(){const nm=[G.name||'Tú',rivalName()];for(let i=0;i<2;i++){$('n'+i).textContent=nm[i];$('g'+i).textContent=G.games[i];$('s'+i).textContent=(G.server==='P')===(i===0)?'●':''}
   const t=G.pts[0]===3&&G.pts[1]===3;$('p0').textContent=PTS[Math.min(3,G.pts[0])];$('p1').textContent=PTS[Math.min(3,G.pts[1])];
   let h='';if(G.state==='serve'&&G.server==='P')h=G.toss?'¡Toca GOLPE arriba!':(G.serveN===2?'Segundo saque · ':'')+'Sacas tú: toca GOLPE';else if(t&&G.state==='serve')h='40-40 · punto de oro';$('hint').textContent=h}
 function say(t,sub){$('msg').innerHTML=t?t+(sub?`<small>${sub}</small>`:''):''}
@@ -199,7 +241,7 @@ function physics(dt){const b=G.b;
   if(G.toss){b.vy-=GRAV*dt;b.y+=b.vy*dt;if(b.y<1.1&&b.vy<0){G.toss=false;holdBall();ui()}return}
   if(!b.live)return;const pz=b.z;
   b.vy-=GRAV*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;
-  if((pz<0)!==(b.z<0)&&!b.netHit&&Math.abs(b.x)<DW+.9&&b.y<netH(b.x)){b.netHit=true;b.z=pz;b.vz*=-.15;b.vx*=.3;b.vy=Math.min(b.vy,0)*.3;SND.net();
+  if((pz<0)!==(b.z<0)&&!b.netHit&&Math.abs(b.x)<DW+.9&&b.y<netH(b.x)){b.netHit=true;b.z=pz;b.vz*=-.15;b.vx*=.3;b.vy=Math.min(b.vy,0)*.3;sfx('net');
     if(!b.dead){if(b.serve)fault();else endPoint(other(b.last),'RED')}}
   if(b.y<=0&&b.vy<0){b.y=0;b.vy=-b.vy*.68;b.vx*=.82;b.vz*=.82;if(Math.abs(b.vy)>1)SND.bounce();
     if(Math.abs(b.vy)<.4){b.vy=0;b.vx*=.9;b.vz*=.9}
@@ -212,15 +254,15 @@ const other=w=>w==='P'?'C':'P';
 // ---------- golpes ----------
 function canHit(pl,who){const b=G.b;if(!b.live||b.dead||b.last===who)return false;if(b.serve&&b.bounces===0)return false;
   if(who==='P'?b.z>.3:b.z<-.3)return false;const dx=b.x-pl.x,dz=b.z-pl.z;return Math.abs(dz)<1.15&&Math.abs(dx)<1.75&&b.y>.05&&b.y<3}
-function hit(who,lob){const b=G.b,pl=who==='P'?G.p:G.c,dx=b.x-pl.x,dz=b.z-pl.z,zs=who==='P'?1:-1;
-  pl.sw=(dx>=0?1:-1)*(who==='P'?1:-1);if(who==='C'||pl.swing<=0)pl.swing=.3;
-  const q=clamp(1-(Math.abs(dz)/1.15)*.5-(Math.abs(Math.abs(dx)-.85)/.9)*.5,0,1);
-  b.serve=false;b.last=who;b.netHit=false;SND.hit();
-  if(who==='P'){const ax=inp.x,az=inp.z;
-    if(lob){launch(clamp(ax*2.6+gauss()*(.4+.6*(1-q)),-6,6),9.6+rnd(0,1.4)+gauss()*.4,2.1+rnd(0,.35),.5)}
-    else{const smash=b.y>2.2,v=smash?26:17.5+4*q;let tx=ax*3.5+gauss()*(.3+.95*(1-q)),tz=(az>.35?10.4:az<-.35?7.2:9.1)+gauss()*(.3+.5*(1-q));
+function hit(who,lob,aim){const b=G.b,pl=who==='P'?G.p:G.c,dx=b.x-pl.x,dz=b.z-pl.z,zs=who==='P'?1:-1;
+  pl.sw=(dx>=0?1:-1)*zs;if(who==='C'||pl.swing<=0)pl.swing=.3;
+  let q=clamp(1-(Math.abs(dz)/1.15)*.5-(Math.abs(Math.abs(dx)-.85)/.9)*.5,0,1);
+  b.serve=false;b.last=who;b.netHit=false;sfx('hit');
+  if(who==='P'||G.mode==='net'){const ax=who==='P'?inp.x:clamp(+aim[0]||0,-1,1),az=who==='P'?inp.z:clamp(+aim[1]||0,-1,1);if(who==='C'&&aim&&aim[2]!=null)q=clamp(+aim[2]||0,0,1);
+    if(lob){launch(zs*clamp(ax*2.6+gauss()*(.4+.6*(1-q)),-6,6),zs*(9.6+rnd(0,1.4)+gauss()*.4),2.1+rnd(0,.35),.5)}
+    else{const smash=b.y>2.2,v=smash?26:17.5+4*q;let tx=zs*(ax*3.5+gauss()*(.3+.95*(1-q))),tz=zs*((az>.35?10.4:az<-.35?7.2:9.1)+gauss()*(.3+.5*(1-q)));
       launch(tx,tz,Math.hypot(tx-b.x,tz-b.z)/v,.18)}
-    G.c.plan=false;G.c.react=LV[G.lvl].react}
+    if(who==='P'){G.c.plan=false;G.c.react=LV[G.lvl].react}else G.p.tx=null}
   else{const lv=LV[G.lvl],s=G.p.x>.6?-1:G.p.x<-.6?1:(Math.random()<.5?-1:1);
     if(Math.random()<lv.err){const k=Math.random();if(k<.4)launch(s*rnd(4.5,5.6),-rnd(8,10),1.2,.2);else if(k<.7)launch(s*rnd(0,3),-rnd(12.3,13.5),1.25,.2);else netShot(-3,lv.shot)}
     else if(G.p.z>-6.5&&Math.random()<.5)launch(s*rnd(.5,2.6),-rnd(9.8,11),2.2+rnd(0,.3),.6);
@@ -233,37 +275,45 @@ function startPoint(){G.deuce=(G.pts[0]+G.pts[1])%2===0;G.srvSide=(G.deuce?1:-1)
   const srv=G.server==='P'?G.p:G.c,rcv=G.server==='P'?G.c:G.p,zs=G.server==='P'?-1:1;
   srv.x=G.srvSide*1.1;srv.z=zs*12.25;rcv.x=G.boxSign*2.5;rcv.z=-zs*12.4;
   [G.p,G.c].forEach(o=>{o.swing=0;o.run=false});G.p.tx=null;G.c.plan=false;G.c.let=false;G.c.wait=.9+Math.random()*.5;G.toss=false;
+  G.pend=null;NET.pid++;NET.cp={x:G.c.x,z:G.c.z,run:false};
   holdBall();G.state='serve';say('');ui()}
-function doToss(){const b=G.b;G.toss=true;b.vy=6.7;b.vis=true;SND.toss();ui()}
-function serve(who,lob){const b=G.b,pl=who==='P'?G.p:G.c,zs=who==='P'?1:-1;G.toss=false;pl.swing=.3;pl.sw=who==='P'?1:-1;if(who==='P')pl.used=true;
+function doToss(){const b=G.b;G.toss=true;b.vy=6.7;b.vis=true;sfx('toss');ui()}
+function serve(who,lob,aim){const b=G.b,pl=who==='P'?G.p:G.c,zs=who==='P'?1:-1;G.toss=false;pl.swing=.3;pl.sw=who==='P'?1:-1;if(who==='P')pl.used=true;
   b.last=who;b.netHit=false;b.y=Math.max(b.y,2.4);
   let tx,tz,T;
-  if(who==='P'){const q=clamp(1-Math.abs(b.vy)/6.7,0,1);T=lob?1.2:.95-.27*q;const sig=lob?.2:.18+.5*q;tx=G.boxSign*2.05+inp.x*1.7+gauss()*sig;tz=zs*(5.2+rnd(0,.7)+gauss()*sig*.9)}
+  if(who==='P'||G.mode==='net'){const ax=who==='P'?inp.x:clamp(+(aim&&aim[0])||0,-1,1),vy=who==='C'&&aim&&aim[1]!=null?+aim[1]:b.vy,q=clamp(1-Math.abs(vy)/6.7,0,1);T=lob?1.2:.95-.27*q;const sig=lob?.2:.18+.5*q;tx=G.boxSign*2.05+zs*ax*1.7+gauss()*sig;tz=zs*(5.2+rnd(0,.7)+gauss()*sig*.9)}
   else{const lv=LV[G.lvl],f=G.serveN===1?lv.fault:lv.fault*.3;T=G.serveN===1?rnd(.78,.95):rnd(1,1.15);tx=G.boxSign*rnd(.9,3.4);tz=zs*rnd(4.6,6);
     if(Math.random()<f){if(Math.random()<.5)tz=zs*rnd(6.8,7.6);else tx=G.boxSign*rnd(4.4,5)}}
-  launch(tx,tz,T,.12);b.serve=true;SND.hit();G.state='rally';if(who==='P'){G.c.plan=false;G.c.react=LV[G.lvl].react}else G.p.tx=null;ui()}
+  launch(tx,tz,T,.12);b.serve=true;sfx('hit');G.state='rally';if(who==='P'){G.c.plan=false;G.c.react=LV[G.lvl].react}else G.p.tx=null;ui()}
 function fault(){const b=G.b;if(b.dead)return;b.dead=true;
-  if(G.serveN===1){G.serveN=2;G.state='point';say('Falta');G.timer=1.2;G.next=()=>startPoint()}
+  if(G.serveN===1){G.serveN=2;G.state='point';say('Falta');netEv(['f']);G.timer=1.2;G.next=()=>startPoint()}
   else endPoint(other(b.last),'DF')}
-function endPoint(w,why){const b=G.b;if(b.dead&&why!=='DF')return;b.dead=true;G.state='point';G.timer=1.8;
-  const tu=w==='P',txt={FUERA:'¡Fuera!',RED:'¡Red!',ACE:'¡Ace!',DF:'Doble falta',PUNTO:tu?'¡Punto!':'Punto rival'}[why];
-  say(txt,why==='PUNTO'?'':(tu?'Punto para ti':'Punto para '+LV[G.lvl].n));tu?SND.win():SND.lose();if(why==='FUERA')SND.out();
-  G.next=()=>award(w)}
+function ptMsg(w,why){const tu=w==='P';return[{FUERA:'¡Fuera!',RED:'¡Red!',ACE:'¡Ace!',DF:'Doble falta',PUNTO:tu?'¡Punto!':'Punto rival'}[why],why==='PUNTO'?'':(tu?'Punto para ti':'Punto para '+rivalName())]}
+function ptFx(w,why){w==='P'?SND.win():SND.lose();if(why==='FUERA')SND.out()}
+// En línea, si la pelota va hacia el rival se espera un instante: su golpe puede venir en camino.
+function endPoint(w,why){const b=G.b;if(b.dead&&why!=='DF')return;
+  if(G.mode==='net'&&NET.host&&b.last==='P'&&why!=='DF'){if(!G.pend)G.pend={w,why,t:.3};return}
+  closePoint(w,why)}
+function closePoint(w,why){const b=G.b;if(b.dead&&why!=='DF')return;b.dead=true;G.pend=null;G.state='point';G.timer=1.8;
+  say(...ptMsg(w,why));ptFx(w,why);netEv(['pt',w,why]);G.next=()=>award(w)}
 function award(w){const i=w==='P'?0:1;G.pts[i]++;G.serveN=1;
   if(G.pts[i]>=4){G.games[i]++;G.pts=[0,0];G.server=other(G.server);ui();
     if(G.games[i]>=G.need){return finish(w)}
-    G.state='point';say(w==='P'?'¡Juego tuyo!':'Juego rival',`${G.games[0]} – ${G.games[1]}`);G.timer=1.5;G.next=()=>startPoint();return}
+    G.state='point';say(w==='P'?'¡Juego tuyo!':'Juego rival',`${G.games[0]} – ${G.games[1]}`);netEv(['g',w]);G.timer=1.5;G.next=()=>startPoint();return}
   startPoint()}
-function finish(w){G.state='over';say('');const tu=w==='P';
-  const rec=store.get('rec',[[0,0],[0,0],[0,0]]);rec[G.lvl][tu?0:1]++;store.set('rec',rec);
-  $('fT').textContent=tu?'¡Ganaste!':'Perdiste';$('fS').textContent=`${G.name||'Tú'} ${G.games[0]} – ${G.games[1]} ${LV[G.lvl].n}. Récord contra ${LV[G.lvl].n}: ${rec[G.lvl][0]} ganados, ${rec[G.lvl][1]} perdidos.`;
-  $('fin').hidden=false;if(tu)SND.win()}
-function newMatch(){G.pts=[0,0];G.games=[0,0];G.serveN=1;G.server=Math.random()<.5?'P':'C';['menu','fin','pausa'].forEach(id=>$(id).hidden=true);startPoint()}
+function finish(w){G.state='over';say('');const tu=w==='P',net=G.mode==='net';let t;
+  if(net)t=`${G.name||'Tú'} ${G.games[0]} – ${G.games[1]} ${rivalName()}.`;
+  else{const rec=store.get('rec',[[0,0],[0,0],[0,0]]);rec[G.lvl][tu?0:1]++;store.set('rec',rec);t=`${G.name||'Tú'} ${G.games[0]} – ${G.games[1]} ${LV[G.lvl].n}. Récord contra ${LV[G.lvl].n}: ${rec[G.lvl][0]} ganados, ${rec[G.lvl][1]} perdidos.`}
+  const ok=rankSave(net?3:G.lvl,tu);if(G.rank)t+=ok?' Resultado enviado al ranking.':' Escribe tu nombre (2 letras o más) para aparecer en el ranking.';
+  $('fT').textContent=tu?'¡Ganaste!':'Perdiste';$('fS').textContent=t;$('bRev').hidden=false;$('bRev').textContent='Revancha';$('bMenu2').textContent=net?'Salir de la reta':'Cambiar rival';
+  $('fin').hidden=false;if(tu)SND.win();netEv(['fin',w])}
+function newMatch(){G.pts=[0,0];G.games=[0,0];G.serveN=1;G.pend=null;G.server=Math.random()<.5?'P':'C';['menu','fin','pausa','net','rank'].forEach(id=>$(id).hidden=true);startPoint()}
 
 // ---------- actualización ----------
 function moveTo(o,tx,tz,v,dt){const dx=tx-o.x,dz=tz-o.z,d=Math.hypot(dx,dz);if(d<.05){o.run=false;return}const s=Math.min(d,v*dt);o.x+=dx/d*s;o.z+=dz/d*s;o.run=true;o.phase+=dt*14}
-function update(dt){const p=G.p,c=G.c,b=G.b,lv=LV[G.lvl];
+function update(dt){const p=G.p,c=G.c,b=G.b,lv=LV[G.lvl],net=G.mode==='net';
   if(G.state==='point'){G.timer-=dt;if(G.timer<=0){const n=G.next;G.next=null;n&&n()}}
+  if(G.pend){G.pend.t-=dt;if(G.pend.t<=0){const q=G.pend;G.pend=null;closePoint(q.w,q.why)}}
   // jugador
   p.swing=Math.max(0,p.swing-dt);c.swing=Math.max(0,c.swing-dt);
   const mv=Math.hypot(inp.x,inp.z);
@@ -273,7 +323,9 @@ function update(dt){const p=G.p,c=G.c,b=G.b,lv=LV[G.lvl];
   else p.run=false;
   p.x=clamp(p.x,-7.5,7.5);p.z=clamp(p.z,-13.4,-.8);
   // rival
-  if(G.state==='serve'&&G.server==='C'){c.run=false;c.wait-=dt;if(c.wait<=0&&!G.toss&&!b.live){doToss()}else if(G.toss&&b.vy<.4&&b.vy>-1)serve('C')}
+  if(net){const k=Math.min(1,dt*16);c.x+=(NET.cp.x-c.x)*k;c.z+=(NET.cp.z-c.z)*k;c.run=NET.cp.run;if(c.run)c.phase+=dt*14;
+    if(G.state==='serve'&&G.server==='C'&&!G.toss&&!b.live)holdBall()}
+  else if(G.state==='serve'&&G.server==='C'){c.run=false;c.wait-=dt;if(c.wait<=0&&!G.toss&&!b.live){doToss()}else if(G.toss&&b.vy<.4&&b.vy>-1)serve('C')}
   else if(G.state==='rally'&&!b.dead){
     if(b.last==='P'){if(!c.plan){c.react-=dt;if(c.react<=0){const pr=predict();c.plan=true;
           const out=pr.net||!(pr.first&&inCourt(pr.first.x,pr.first.z,'P'));c.let=out&&!(G.lvl===0&&Math.random()<.3);
@@ -284,11 +336,13 @@ function update(dt){const p=G.p,c=G.c,b=G.b,lv=LV[G.lvl];
   c.x=clamp(c.x,-7.5,7.5);c.z=clamp(c.z,.8,13.4);
   physics(dt);
   if(G.state==='rally'){if(p.swing>0&&!p.used&&canHit(p,'P')){p.used=true;hit('P',p.lob)}
-    if(!c.let&&canHit(c,'C'))hit('C',false)}}
+    if(!net&&!c.let&&canHit(c,'C'))hit('C',false)}}
 
 // ---------- controles ----------
 const inp={x:0,z:0},keys={};
 function press(kind){audio();if(G.state==='menu'||G.state==='over'||G.state==='pausa')return;
+  if(G.mode==='net'&&!NET.host){if(G.state==='serve'&&G.server==='P'){send({t:'sv',k:kind,a:+inp.x.toFixed(2),v:G.toss?+G.b.vy.toFixed(2):null});return}
+    if(G.p.swing<=0){G.p.swing=.3;G.p.used=false;G.p.lob=kind==='lob';G.p.sw=G.b.x>=G.p.x?1:-1}return}
   if(G.state==='serve'&&G.server==='P'){if(!G.toss)doToss();else if(G.b.y>1.5)serve('P',kind==='lob');return}
   if(G.p.swing<=0){G.p.swing=.3;G.p.used=false;G.p.lob=kind==='lob';G.p.sw=G.b.x>=G.p.x?1:-1}}
 function keyInput(){inp.x=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);inp.z=(keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0)}
@@ -310,26 +364,154 @@ $('pad').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 
 // ---------- menú ----------
 function seg(id,val,set){const s=$(id);const paint=()=>s.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===val()));paint();
-  s.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set(+b.dataset.v);paint()})}
-seg('sLvl',()=>G.lvl,v=>{G.lvl=v;store.set('lvl',v);recTxt()});seg('sLen',()=>G.need,v=>{G.need=v;store.set('need',v)});
+  s.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set(+b.dataset.v);paint()});return paint}
+seg('sLvl',()=>G.lvl,v=>{G.lvl=v;store.set('lvl',v);recTxt()});const paintLen=seg('sLen',()=>G.need,v=>{G.need=v;store.set('need',v)});
 $('iName').value=G.name;$('iName').addEventListener('input',e=>{G.name=e.target.value.trim();store.set('name',G.name);ui()});
 $('iSnd').checked=G.snd;$('iSnd').onchange=e=>{G.snd=e.target.checked;store.set('snd',G.snd)};
+$('iRk').checked=G.rank;$('iRk').onchange=e=>{G.rank=e.target.checked;store.set('rank',G.rank)};
 function recTxt(){const r=store.get('rec',[[0,0],[0,0],[0,0]])[G.lvl];$('rec').textContent=r[0]+r[1]?`Tu récord contra ${LV[G.lvl].n}: ${r[0]} ganados, ${r[1]} perdidos`:''}
 recTxt();
-$('bGo').onclick=()=>{audio();newMatch()};$('bRev').onclick=()=>newMatch();
-const toMenu=()=>{G.state='menu';['fin','pausa'].forEach(id=>$(id).hidden=true);$('menu').hidden=false;say('');recTxt();G.pts=[0,0];G.games=[0,0];ui()};
+$('bGo').onclick=()=>{audio();G.mode='cpu';newMatch()};$('bRev').onclick=()=>{if(G.mode!=='net')return newMatch();
+  if(!NET.ready)return;NET.rev[NET.host?0:1]=true;$('bRev').hidden=true;$('fS').textContent=`Esperando a que ${rivalName()} acepte la revancha…`;if(NET.host)maybeRev();else send({t:'rev'})};
+const toMenu=()=>{if(G.mode==='net')leaveNet(true);G.state='menu';['fin','pausa'].forEach(id=>$(id).hidden=true);$('menu').hidden=false;say('');recTxt();G.pts=[0,0];G.games=[0,0];ui()};
 $('bMenu').onclick=toMenu;$('bMenu2').onclick=toMenu;
-let prevState='';function togglePause(){if(G.state==='pausa'){G.state=prevState;$('pausa').hidden=true}else if(G.state!=='menu'&&G.state!=='over'){prevState=G.state;G.state='pausa';$('pausa').hidden=false}}
+let prevState='';function togglePause(){if(G.mode==='net'){if(G.state!=='menu'&&confirm('¿Salir de la reta? Tu rival verá que te saliste.'))toMenu();return}if(G.state==='pausa'){G.state=prevState;$('pausa').hidden=true}else if(G.state!=='menu'&&G.state!=='over'){prevState=G.state;G.state='pausa';$('pausa').hidden=false}}
 $('bP').onclick=togglePause;$('bCont').onclick=togglePause;
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.state!=='pausa'&&G.state!=='menu'&&G.state!=='over')togglePause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.mode!=='net'&&G.state!=='pausa'&&G.state!=='menu'&&G.state!=='over')togglePause()});
 for(const id of['back','back2'])$(id).addEventListener('click',e=>{try{if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1){e.preventDefault();history.back()}}catch(x){}});
+
+
+// ---------- ranking ----------
+let RK=null,rkTab=store.get('rkTab',0),ADM=false;
+if(sb)sb.auth.getSession().then(r=>{ADM=!!(r&&r.data&&r.data.session)}).catch(()=>{});
+function rankSave(nivel,tu){const n=(G.name||'').trim();if(!G.rank||!sb||n.length<2)return false;
+  try{sb.rpc('mini_registrar',{p_tid:TID,p_nombre:n,p_nivel:nivel,p_gano:tu,p_mis:G.games[0],p_sus:G.games[1]}).then(()=>{},()=>{})}catch(e){}return true}
+async function loadRank(){const L=$('rList');if(!sb){L.innerHTML='<p>El ranking necesita conexión a internet.</p>';return}
+  L.innerHTML='<p>Cargando…</p>';
+  try{const{data,error}=await sb.rpc('mini_top',{p_tid:TID});if(error)throw error;RK=data||[];paintRank()}
+  catch(e){L.innerHTML='<p>No se pudo cargar el ranking. Revisa tu conexión e inténtalo de nuevo.</p>'}}
+function paintRank(){const rows=(RK||[]).filter(r=>r.nivel===rkTab).map(r=>({...r,pct:r.jugados?r.ganados/r.jugados:0,dif:r.jf-r.jc}))
+    .sort((a,b)=>b.ganados-a.ganados||b.pct-a.pct||b.dif-a.dif||a.nombre.localeCompare(b.nombre)).slice(0,20);
+  $('rList').innerHTML=rows.length?'<ol class="rk">'+rows.map((r,i)=>`<li><b>${i+1}</b><span>${esc(r.nombre)}</span><em>${r.ganados}-${r.jugados-r.ganados}<small>${Math.round(r.pct*100)}%</small></em>${ADM?`<button data-del="${esc(r.nkey)}" data-n="${esc(r.nombre)}" aria-label="Quitar a ${esc(r.nombre)}">✕</button>`:''}</li>`).join('')+'</ol>'
+    :`<p>${rkTab===3?'Aún no hay retas jugadas.':'Aún no hay partidos en esta categoría.'} ¡Sé el primero!</p>`}
+seg('sRk',()=>rkTab,v=>{rkTab=v;store.set('rkTab',v);paintRank()});
+$('bRank').onclick=()=>{$('menu').hidden=true;$('rank').hidden=false;loadRank()};
+$('bRkX').onclick=()=>{$('rank').hidden=true;$('menu').hidden=false};
+$('rList').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b||!sb)return;
+  if(!confirm(`¿Quitar a ${b.dataset.n} del ranking? Se borran todos sus partidos de esta categoría.`))return;
+  const{error}=await sb.from('mini_partidos').delete().eq('tid',TID).eq('nkey',b.dataset.del).eq('nivel',rkTab);
+  if(error)alert('No se pudo quitar: entra al editor del torneo con tu cuenta y vuelve a intentarlo.');loadRank()});
+
+// ---------- retas en línea (1 contra 1) ----------
+// Quien crea la reta lleva el partido (pelota y marcador); quien se une manda sus movimientos y golpes.
+let LOB=null;
+const swp=x=>x==='P'?'C':x==='C'?'P':x,r2=v=>Math.round(v*100)/100;
+function send(m){try{if(NET.ch)NET.ch.send({type:'broadcast',event:'m',payload:m})}catch(e){}}
+function nst(t,err){const e=$('nSt');e.innerHTML=t||'';e.classList.toggle('err',!!err)}
+function nameOk(){const n=$('iName2').value.trim();G.name=n;store.set('name',n);$('iName').value=n;if(n.length<2){nst('Escribe tu nombre (2 letras o más) para que tu rival sepa quién eres.',true);$('iName2').focus();return false}return true}
+function openNet(){if(!sb){alert('Las retas en línea necesitan conexión a internet.');return}
+  $('menu').hidden=true;$('net').hidden=false;$('iName2').value=G.name;nst('');paintLen2();$('bCrear').hidden=false;lobbyJoin()}
+function lobbyJoin(){if(!sb||LOB)return;LOB=sb.channel('mini-lobby-'+TID,{config:{presence:{key:NET.uid}}});
+  LOB.on('presence',{event:'sync'},paintLobby).subscribe(st=>{if(st==='SUBSCRIBED'){lobbyTrack();paintLobby()}})}
+function lobbyTrack(){if(LOB&&NET.host&&NET.code&&!NET.ready)try{LOB.track({code:NET.code,name:G.name,need:G.need})}catch(e){}}
+function lobbyLeave(){if(LOB){try{sb.removeChannel(LOB)}catch(e){}LOB=null}}
+function paintLobby(){if($('net').hidden)return;const s=LOB?LOB.presenceState():{},L=[];
+  for(const k in s)if(k!==NET.uid)for(const m of s[k])if(m.code)L.push(m);
+  $('nLob').innerHTML=L.length?'<p>Retas esperando rival:</p>'+L.map(m=>`<button data-code="${esc(m.code)}">${esc(m.name||'Alguien')} te reta · ${m.need>1?'a '+m.need+' juegos':'1 juego'}</button>`).join('')
+    :(NET.host?'':'<p class="rec">No hay retas esperando. Crea una y comparte el código, o pide el código a tu rival.</p>')}
+$('nLob').addEventListener('click',e=>{const b=e.target.closest('[data-code]');if(b)joinNet(b.dataset.code)});
+function gameChannel(code,onReady){if(NET.ch){try{sb.removeChannel(NET.ch)}catch(e){}}
+  NET.ch=sb.channel('mini-'+TID+'-'+code,{config:{broadcast:{self:false,ack:false}}});
+  NET.ch.on('broadcast',{event:'m'},({payload})=>onMsg(payload||{})).subscribe(st=>{if(st==='SUBSCRIBED')onReady&&onReady();else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')nst('No se pudo conectar. Revisa tu señal e inténtalo de nuevo.',true)})}
+function newCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ';let c='';for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];return c}
+function createNet(){if(!nameOk())return;leaveNet(false,true);NET.host=true;NET.code=newCode();NET.ready=false;
+  $('bCrear').hidden=true;nst(`Tu código:<span class="code">${NET.code}</span>Esperando rival… Tu reta aparece en la lista de quien abra “Reta en línea”, o pásale el código.`);
+  gameChannel(NET.code,()=>lobbyTrack());paintLobby()}
+function joinNet(code){code=String(code||'').toUpperCase().replace(/[^A-Z]/g,'');if(code.length!==4){nst('El código tiene 4 letras.',true);return}
+  if(!nameOk())return;leaveNet(false,true);NET.host=false;NET.code=code;NET.ready=false;NET.tries=0;nst(`Conectando con la reta ${code}…`);
+  gameChannel(code,()=>{const ping=()=>{if(NET.ready||NET.code!==code||NET.host)return;if(++NET.tries>8){nst('No encontramos esa reta. Revisa el código o pide que la vuelvan a crear.',true);leaveNet(false,true);return}
+    send({t:'hola',name:G.name});NET.timer=setTimeout(ping,1200)};ping()})}
+$('bNet').onclick=openNet;$('bCrear').onclick=createNet;$('bUnir').onclick=()=>joinNet($('iCod').value);
+$('iCod').addEventListener('keydown',e=>{if(e.key==='Enter')joinNet($('iCod').value)});
+$('iName2').addEventListener('input',e=>{G.name=e.target.value.trim();store.set('name',G.name);$('iName').value=G.name});
+const paintLen2=seg('sLen2',()=>G.need,v=>{G.need=v;store.set('need',v);paintLen();if(NET.host&&NET.code&&!NET.ready)lobbyTrack()});
+$('bNetX').onclick=()=>{leaveNet(false);$('net').hidden=true;$('menu').hidden=false;recTxt()};
+function leaveNet(bye,keepLobby){clearTimeout(NET.timer);if(NET.ch){if(bye&&NET.ready)send({t:'bye'});const ch=NET.ch;NET.ch=null;setTimeout(()=>{try{sb.removeChannel(ch)}catch(e){}},bye?300:0)}
+  if(LOB&&NET.host){try{LOB.untrack()}catch(e){}}if(!keepLobby)lobbyLeave();
+  NET.host=false;NET.ready=false;NET.code='';NET.rev=[false,false];if(G.mode==='net'){G.mode='cpu';G.pend=null}}
+function netLost(msg){const was=G.mode==='net'&&G.state!=='menu';leaveNet(false);if(!was)return;G.state='over';say('');
+  $('fT').textContent='Reta terminada';$('fS').textContent=msg;$('bRev').hidden=true;$('bMenu2').textContent='Volver al menú';$('fin').hidden=false}
+function startNet(){G.mode='net';NET.last=performance.now();NET.rev=[false,false];lobbyLeave();newMatch()}
+function startGuest(){G.mode='net';NET.last=performance.now();NET.rev=[false,false];NET.pid=-1;lobbyLeave();
+  ['menu','fin','pausa','net','rank'].forEach(id=>$(id).hidden=true);G.pts=[0,0];G.games=[0,0];G.state='serve';
+  Object.assign(G.p,{x:0,z:-12.3,swing:0,used:true,run:false});Object.assign(G.c,{x:0,z:12.3,swing:0,run:false});say('');ui()}
+function maybeRev(){if(NET.rev[0]&&NET.rev[1]){NET.rev=[false,false];newMatch()}}
+function onMsg(m){if(!m||!m.t)return;NET.last=performance.now();
+  if(NET.host){
+    if(m.t==='hola'){if(!NET.ready){NET.opp=String(m.name||'Rival').slice(0,14);NET.ready=true;send({t:'ok',name:G.name||'Rival',need:G.need});startNet()}else send({t:'full'});return}
+    if(!NET.ready)return;
+    if(m.t==='p'){if(m.k===NET.pid)NET.cp={x:clamp(+m.x||0,-7.5,7.5),z:clamp(+m.z||0,.8,13.4),run:!!m.r};if(m.w&&G.c.swing<=0)G.c.swing=.3}
+    else if(m.t==='h'){const b=G.b;if(G.state!=='rally'||b.dead||b.last==='C'||(b.serve&&b.bounces===0)||!Array.isArray(m.b))return;
+      const x=+m.b[0],y=+m.b[1],z=+m.b[2];if(!(z>-1&&Math.abs(x)<9&&y>-.1&&y<4))return;
+      G.pend=null;b.x=x;b.y=y;b.z=z;hit('C',!!m.lob,Array.isArray(m.a)?m.a:[0,0,.6])}
+    else if(m.t==='sv'){if(G.state!=='serve'||G.server!=='C')return;if(!G.toss){if(!G.b.live)doToss()}else if(G.b.y>1.2)serve('C',m.k==='lob',[m.a,m.v])}
+    else if(m.t==='rev'){NET.rev[1]=true;if(!$('fin').hidden&&$('bRev').hidden===false)$('fS').textContent=`${rivalName()} quiere la revancha. Toca “Revancha” para empezar.`;maybeRev()}
+    else if(m.t==='bye')netLost(rivalName()+' salió de la reta.')}
+  else{
+    if(m.t==='ok'){if(NET.ready)return;clearTimeout(NET.timer);NET.ready=true;NET.opp=String(m.name||'Rival').slice(0,14);G.need=+m.need||3;startGuest()}
+    else if(m.t==='full'){if(!NET.ready){clearTimeout(NET.timer);nst('Esa reta ya empezó con otra persona.',true);leaveNet(false,true)}}
+    else if(!NET.ready)return;
+    else if(m.t==='s')applySnap(m);
+    else if(m.t==='bye')netLost(rivalName()+' salió de la reta.')}}
+function snap(){const p=G.p,c=G.c,b=G.b;
+  return{t:'s',k:NET.pid,st:G.state==='pausa'?'rally':G.state,sv:G.server,n:G.serveN,to:G.toss?1:0,bs:G.boxSign,ss:G.srvSide,pt:G.pts,gm:G.games,
+    p:[r2(p.x),r2(p.z),p.run?1:0,r2(p.swing),p.sw],c:[r2(c.x),r2(c.z)],
+    b:[r2(b.x),r2(b.y),r2(b.z),r2(b.vx),r2(b.vy),r2(b.vz),b.vis?1:0,b.live?1:0,b.dead?1:0,b.bounces,b.last,b.serve?1:0,b.netHit?1:0],ev:NET.ev.splice(0)}}
+// El invitado ve la cancha desde su lado: se invierten x y z y se intercambian los papeles.
+function applySnap(m){const was=G.state;G.state=m.st;G.server=swp(m.sv);G.serveN=m.n;G.toss=!!m.to;G.boxSign=-m.bs;G.srvSide=-m.ss;
+  G.pts=[m.pt[1],m.pt[0]];G.games=[m.gm[1],m.gm[0]];NET.op={x:-m.p[0],z:-m.p[1],run:!!m.p[2]};
+  if(m.p[3]>0&&G.c.swing<=0){G.c.swing=m.p[3];G.c.sw=-m.p[4]}
+  if(m.k!==NET.pid){NET.pid=m.k;say('');Object.assign(G.p,{x:-m.c[0],z:-m.c[1],swing:0,used:true,run:false});G.c.x=NET.op.x;G.c.z=NET.op.z}
+  const ign=performance.now()-NET.myHitT<700&&m.b[10]!=='C';
+  if(!ign){const x=m.b;Object.assign(G.b,{x:-x[0],y:x[1],z:-x[2],vx:-x[3],vy:x[4],vz:-x[5],vis:!!x[6],live:!!x[7],dead:!!x[8],bounces:x[9],last:swp(x[10]),serve:!!x[11],netHit:!!x[12]})}
+  if(was==='over'&&G.state!=='over'){$('fin').hidden=true;NET.rev=[false,false]}
+  for(const e of m.ev||[])guestEv(e)}
+function guestEv(e){const k=e[0];
+  if(k==='s'){if(e[1]==='hit'&&performance.now()-NET.myHitT<600)return;SND[e[1]]&&SND[e[1]]()}
+  else if(k==='pt'){const w=swp(e[1]);say(...ptMsg(w,e[2]));ptFx(w,e[2])}
+  else if(k==='f')say('Falta');
+  else if(k==='g'){const w=swp(e[1]);say(w==='P'?'¡Juego tuyo!':'Juego rival',`${G.games[0]} – ${G.games[1]}`)}
+  else if(k==='fin')finish(swp(e[1]))}
+// pelota del invitado entre una actualización y otra
+function ghost(dt){const b=G.b;if(G.toss){b.vy-=GRAV*dt;b.y+=b.vy*dt;if(b.y<1.1&&b.vy<0){b.vy=0;b.y=1.1}return}
+  if(!b.live)return;const pz=b.z;b.vy-=GRAV*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;
+  if((pz<0)!==(b.z<0)&&!b.netHit&&Math.abs(b.x)<DW+.9&&b.y<netH(b.x)){b.netHit=true;b.z=pz;b.vz*=-.15;b.vx*=.3;b.vy=Math.min(b.vy,0)*.3}
+  if(b.y<=0&&b.vy<0){b.y=0;b.vy=-b.vy*.68;b.vx*=.82;b.vz*=.82;if(Math.abs(b.vy)>1)SND.bounce();if(Math.abs(b.vy)<.4){b.vy=0;b.vx*=.9;b.vz*=.9}if(!b.dead)b.bounces++}}
+function guestUpdate(dt){const p=G.p,c=G.c,b=G.b;p.swing=Math.max(0,p.swing-dt);c.swing=Math.max(0,c.swing-dt);
+  const mv=Math.hypot(inp.x,inp.z);
+  if(G.state==='serve'&&G.server==='P'){if(!G.toss&&mv>.2){p.x=clamp(p.x+inp.x*4*dt,G.srvSide>0?.3:-4,G.srvSide>0?4:-.3);p.run=true;p.phase+=dt*10}else p.run=false}
+  else if(mv>.2&&G.state!=='over'){const k=Math.min(1,mv)*(p.swing>0?.22:1);p.x+=inp.x/mv*k*6.3*dt;p.z+=inp.z/mv*k*6.3*dt;p.run=true;p.phase+=dt*14}
+  else p.run=false;
+  p.x=clamp(p.x,-7.5,7.5);p.z=clamp(p.z,-13.4,-.8);
+  const k=Math.min(1,dt*16);c.x+=(NET.op.x-c.x)*k;c.z+=(NET.op.z-c.z)*k;c.run=NET.op.run;if(c.run)c.phase+=dt*14;
+  ghost(dt);
+  if(G.state==='rally'&&p.swing>0&&!p.used&&canHit(p,'P')){p.used=true;
+    const q=clamp(1-(Math.abs(b.z-p.z)/1.15)*.5-(Math.abs(Math.abs(b.x-p.x)-.85)/.9)*.5,0,1);
+    send({t:'h',lob:p.lob?1:0,a:[r2(inp.x),r2(inp.z),r2(q)],b:[r2(-b.x),r2(b.y),r2(-b.z)]});NET.myHitT=performance.now();hit('P',p.lob)}}
+function guestSend(t){if(t-NET.lastPos<80)return;const p=G.p,m={t:'p',k:NET.pid,x:r2(-p.x),z:r2(-p.z),r:p.run?1:0,w:p.swing>0?1:0},s=JSON.stringify(m);
+  if(s===NET.lastPosS&&t-NET.lastPos<1000)return;send(m);NET.lastPosS=s;NET.lastPos=t}
+addEventListener('pagehide',()=>{if(G.mode==='net')send({t:'bye'})});
 
 // ---------- ciclo ----------
 buildBg();if(document.fonts)document.fonts.ready.then(buildBg);
 startPoint();G.state='menu';ui();
 let last=performance.now(),acc=0;
 function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;
-  if(G.state==='serve'||G.state==='rally'||G.state==='point'){acc+=dt;while(acc>=1/120){update(1/120);acc-=1/120}}else acc=0;
+  const guest=G.mode==='net'&&!NET.host;
+  if(guest){if(NET.ready&&G.state!=='menu'){acc+=dt;while(acc>=1/120){guestUpdate(1/120);acc-=1/120}guestSend(t)}else acc=0}
+  else if(G.state==='serve'||G.state==='rally'||G.state==='point'){acc+=dt;while(acc>=1/120){update(1/120);acc-=1/120}}else acc=0;
+  if(G.mode==='net'&&NET.host&&NET.ready&&t-NET.lastSnap>(G.state==='over'?500:80)){NET.lastSnap=t;send(snap())}
+  if(G.mode==='net'&&NET.ready&&performance.now()-NET.last>12000)netLost('Se perdió la conexión con '+rivalName()+'.');
   if(G.state!=='menu')ui();draw();requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 </script>
