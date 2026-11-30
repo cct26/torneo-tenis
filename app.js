@@ -684,7 +684,15 @@ function route(){const h=location.hash.slice(1);let m;
   else if((m=h.match(/^(singles|dobles)-(varonil|femenil)$/))){S.view=S.mod=m[1]==='singles'?'S':'D';S.rama=m[2]==='femenil'?'F':'V'}
   else{S.view=S.mod}
   S.edG='';render()}
-addEventListener('hashchange',route);
+addEventListener('hashchange',()=>{AUTO=false});addEventListener('hashchange',route);
+// Al abrir la app sin una sección elegida, se va a la que tiene partidos hoy (o la próxima con partidos).
+let AUTO=!location.hash.slice(1);
+function autoSec(){const h=iso(new Date()),ks=['SV','SF','DV','DF'];
+  const fs=k=>{const c=S.C[k];return c?[...Object.values(c.partidos||{}),...Object.values(c.ko||{})].filter(m=>m&&m.f&&!m.st).map(m=>m.f):[]};
+  let best=ks.find(k=>fs(k).includes(h)),bd='9999';
+  if(!best)for(const k of ks){const f=fs(k).filter(f=>f>h).sort()[0];if(f&&f<bd){bd=f;best=k}}
+  if(!best||(S.mod===best[0]&&S.rama===best[1]))return;S.view=S.mod=best[0];S.rama=best[1];S.fecha='';S.cat='';S.fcat='';
+  try{history.replaceState(null,'','#'+hashOf())}catch(e){}}
 let qt;$('q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{S.q=e.target.value.trim();try{localStorage.setItem('cct-q',S.q)}catch(x){}if(S.view==='conv'||S.view==='org'||S.view==='avisos'){location.hash=hashOf();return}render()},150)});
 $('qx').onclick=()=>{$('q').value='';S.q='';try{localStorage.removeItem('cct-q')}catch(x){}render()};
 route();
@@ -693,7 +701,7 @@ route();
 let un=[],tmr=null;
 function selTorneo(id){un.forEach(f=>{try{f()}catch(e){}});un=[];S.tid=id;S.C={};S.R={};S.av={};avReset();MC={};render();if(!id)return;let ok=0;
   const done=()=>{if(++ok>=2){clearTimeout(tmr);setSt('')}};clearTimeout(tmr);tmr=setTimeout(()=>{if(ok<2)setSt('Todavía no se pueden cargar los datos; lo que ves puede estar incompleto.')},10000);
-  un.push(db.collection(`torneos/${id}/cuadros`).onSnapshot(s=>{const n={};s.docs.forEach(d=>{n[d.id]=d.data()});S.C=n;if(!s.metadata.fromCache)done();render()},err=>{setSt('No se pudieron cargar los cuadros.')}));
+  un.push(db.collection(`torneos/${id}/cuadros`).onSnapshot(s=>{const n={};s.docs.forEach(d=>{n[d.id]=d.data()});S.C=n;if(!s.metadata.fromCache){done();if(AUTO){AUTO=false;if(S.view==='S'||S.view==='D')autoSec()}}render()},err=>{setSt('No se pudieron cargar los cuadros.')}));
   un.push(db.collection(`torneos/${id}/res`).onSnapshot(s=>{const n={};s.docs.forEach(d=>{n[d.id]=d.data()});S.R=n;if(!s.metadata.fromCache)done();render()},err=>{setSt('No se pudieron cargar los resultados.')}));
   un.push(db.collection(`torneos/${id}/avisos`).onSnapshot(s=>{const n={};s.docs.forEach(d=>{n[d.id]=d.data()});if(JSON.stringify(n)===JSON.stringify(S.av))return;S.av=n;render()},()=>{}))}
 function pickT(){let t='';if(canW){try{t=localStorage.getItem('cct-tid')||''}catch(e){}}
