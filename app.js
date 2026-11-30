@@ -6,7 +6,7 @@ const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(
 const slug=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'x';
 const ckey=c=>norm(c).toUpperCase().replace(/[^A-Z0-9]/g,'')||'X';
 const clone=o=>JSON.parse(JSON.stringify(o||{}));
-const ORD=['ABIERTA','AA','A','AB','B','C','D','E'];
+const ORD=['ABIERTA','AB','AA','A','B','C','D','E'];
 const RAMA={V:'Varonil',F:'Femenil'},MODS={S:'Singles',D:'Dobles'};
 const DOW=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
