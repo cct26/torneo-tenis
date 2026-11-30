@@ -1,5 +1,5 @@
 // Service worker: permite instalar la página como app y abrirla aunque falle la señal.
-// Siempre intenta traer la versión más nueva; si no hay conexión usa la última guardada.
+// Siempre intenta traer la versión más nueva; si no hay conexión o la señal es lenta, usa la última guardada.
 const CACHE = 'torneo-v2';
 const BASE = ['./', 'index.html', 'admin.html', 'app.js', 'config.js', 'juego.html', 'icon-192.png'];
 
@@ -19,14 +19,27 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
   if (u.origin === location.origin) {
-    e.respondWith(
-      fetch(r, { cache: 'no-cache' }).then(res => {
-        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(r, copy)); }
-        return res;
-      }).catch(() => caches.match(r, { ignoreSearch: true })
-        .then(m => m || (r.mode === 'navigate' ? caches.match('./') : undefined))
-        .then(m => m || new Response('Sin conexión', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })))
-    );
+    // Primero internet; si la señal está lenta (más de 4 s) o no hay conexión, se abre la última versión guardada.
+    const red = fetch(r, { cache: 'no-cache' })
+      // Safari no acepta páginas que vengan de una redirección: se entrega una copia limpia.
+      .then(res => (r.mode === 'navigate' && res.redirected) ? res.blob().then(b => new Response(b, { status: res.status, statusText: res.statusText, headers: res.headers })) : res)
+      .then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(r, copy)); }
+      return res;
+    });
+    const guardada = () => caches.match(r, { ignoreSearch: true })
+      .then(m => m || (r.mode === 'navigate' ? caches.match('./') : undefined));
+    e.respondWith((async () => {
+      const g = await guardada().catch(() => undefined);
+      if (g) {
+        const espera = new Promise(ok => setTimeout(() => ok(null), 4000));
+        const res = await Promise.race([red.catch(() => null), espera]);
+        return res || g;
+      }
+      try { return await red; } catch (x) {
+        return new Response('Sin conexión. Intenta de nuevo en unos segundos.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      }
+    })());
     return;
   }
   // Fuentes y librerías externas: primero lo guardado, si no, de internet
