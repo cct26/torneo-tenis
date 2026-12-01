@@ -444,6 +444,8 @@ function vOrg(){if(!canW)return '<p class="empty">Solo quien edita puede organiz
   <section class="box"><h2>Torneo</h2><div class="form"><label class="full">Torneo que estás viendo<select id="oSel">${tor.map(([id,x])=>`<option value="${esc(id)}" ${id===S.tid?'selected':''}>${esc((x.edicion?x.edicion+' ':'')+(x.nombre||id))}${id===S.app.activo?' (activo)':''}</option>`).join('')}</select></label></div>
    <div class="acts">${S.tid&&S.tid!==S.app.activo?'<button class="btn pri" id="oAct">Mostrar este torneo a todos</button>':'<span class="ok-msg">Este es el torneo que ven todos.</span>'}</div></section>
   <section class="box"><h2>Datos del torneo</h2><form class="form" id="oDat">${TF.map(f=>field(f,t[f[0]])).join('')}</form><div class="acts"><button class="btn pri" id="oSave">Guardar datos</button></div></section>
+  <section class="box"><h2>Reporte de resultados en Excel</h2><p class="note">Descarga un Excel con formato, listo para imprimir o compartir, con los resultados capturados hasta este momento: un resumen, una hoja por categoría (tabla de cada grupo, sus partidos y la llave) y una hoja con todos los partidos para filtrar. Singles y dobles van en archivos separados.</p>
+   <div class="acts"><button class="btn pri" id="oRepS">Excel de singles</button><button class="btn pri" id="oRepD">Excel de dobles</button></div></section>
   <section class="box"><h2>Importar jugadores y cruces</h2>
    <div class="fmt"><p>Sube un Excel (.xlsx) o CSV. Puede traer dos hojas:</p>
    <p><b>Jugadores:</b> <code>Modalidad</code> (Singles/Dobles) · <code>Rama</code> (Varonil/Femenil) · <code>Categoría</code> · <code>Grupo</code> · <code>Nº</code> · <code>Jugador</code> · <code>Pareja</code> (solo dobles) · <code>Club</code></p>
@@ -538,6 +540,114 @@ async function libro(conDatos){const X=await loadXLSX();const wb=X.utils.book_ne
   const ws1=X.utils.aoa_to_sheet(J),ws2=X.utils.aoa_to_sheet(P);ws1['!cols']=[10,10,10,7,5,26,26,22].map(w=>({wch:w}));ws2['!cols']=[10,10,10,7,9,12,8,8,22].map(w=>({wch:w}));
   X.utils.book_append_sheet(wb,ws1,'Jugadores');X.utils.book_append_sheet(wb,ws2,'Partidos');
   return new Blob([X.write(wb,{type:'array',bookType:'xlsx'})])}
+
+// ---------- reporte de resultados (Excel con formato) ----------
+async function loadXLJS(){if(window.ExcelJS)return window.ExcelJS;await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';s.onload=ok;s.onerror=()=>ko(new Error('exceljs'));document.head.appendChild(s)});return window.ExcelJS}
+const rpEstado=m=>m.st==='lluvia'?'Suspendido por lluvia':m.st?'Por reprogramar':(m.f?'Pendiente':'Sin programar');
+function rpMarc(r,o){if(r.virt)return 'W.O. (abandono)';if(r.wo)return 'W.O.'+(r.ab?' (default)':'');
+  return String(r.s).trim().split(/[\s,;]+/).filter(Boolean).map((x,i)=>{const q=x.match(/^(\d+)[-/](\d+)(\(\d+\))?$/);if(!q)return x;
+    const w=o.w==='a'?q[1]:q[2],l=o.w==='a'?q[2]:q[1];if(i===2)return +w+ +l<=1?'[STB]':`[${w}-${l}]`;return w+'-'+l+(q[3]||'')}).join('   ')}
+function rpCuando(m){return [m.f?fmtF(m.f):'',m.h].filter(Boolean).join(' · ')}
+function rpCat(mm,cat){
+  const gs=mm.G.filter(g=>g.cat===cat),c=clasif(mm,cat),cl=Object.fromEntries(c.list.map(x=>[x.e,x.lab]));
+  const grupos=gs.map(g=>{const t=tabla(mm,g);
+    const ms=g.ms.map(m=>{const r=eff(mm,m),o=outcome(r);return{m,fase:'Grupo '+g.n,ja:m.ja,jb:m.jb,o,marc:o?rpMarc(r,o):'',gan:o?(o.w==='a'?m.ja:m.jb):'',est:o?'Jugado':rpEstado(m)}});
+    return{g,t,ms}});
+  const rs=c.tam?rondas(mm,cat):[],sl=c.tam?slots(mm,cat):{sl:[],fija:false};
+  const ko=rs.map((ms,ri)=>ms.map((m,i)=>{const lab=k=>{if(ri||sl.fija)return '';const x=sl.sl[2*i+k];return x&&x.lab?' ('+x.lab+')':''};
+      const nA=m.ea?m.ja+lab(0):(ri===0&&m.eb?'— (bye)':'Por definir'),nB=m.eb?m.jb+lab(1):(ri===0&&m.ea?'— (bye)':'Por definir');
+      if(ri===0&&!m.ea&&!m.eb)return null;
+      const o=m.res?outcome(m.res):null,bye=ri===0&&!!m.ea!==!!m.eb;
+      return{m,fase:m.ronda,ja:nA,jb:nB,o,marc:o?rpMarc(m.res,o):'',gan:m.w?nombreE(mm.E[m.w]):'',est:o?'Jugado':bye?'Pasa directo':(m.ea&&m.eb?rpEstado(m):'Esperando rivales'),bye}}).filter(Boolean));
+  const fin=rs.length?rs[rs.length-1][0]:null;
+  const fase=fin&&fin.w&&fin.ea&&fin.eb?'Terminada':(rs.length&&(c.done||rs.flat().some(m=>m.res)))?'Fase final':(!rs.length&&gs.length&&gs.every(g=>tabla(mm,g).done))?'Terminada':'Fase de grupos';
+  const todos=[...grupos.flatMap(x=>x.ms),...ko.flat().filter(x=>!x.bye&&x.m.ea&&x.m.eb)];
+  return{cat,cl,grupos,c,rs,ko,fija:sl.fija,podio:puntos(mm,cat,rs),fase,todos,
+    n:Object.values(mm.E).filter(e=>e.cat===cat).length,jug:todos.filter(x=>x.o).length,pend:todos.filter(x=>!x.o).length}}
+async function reporte(mod){const XL=await loadXLJS(),t=S.T[S.tid]||{},D=mod==='D';
+  const P=D?{dk:'FF0D3B66',md:'FF1F6FB2',lt:'FFE3EEF9',zb:'FFF4F8FC'}:{dk:'FF1E4D2B',md:'FF2E7D32',lt:'FFE4F1E5',zb:'FFF5FAF5'};
+  const GOLD='FFFFF1C2',GRAY='FF6B7280',LINE='FFD5DBE1',WIN='FF1B7F3B';
+  const torneo=[t.edicion,t.nombre].filter(Boolean).join(' ')||'Torneo',ahora=new Date(),hh=String(ahora.getHours()).padStart(2,'0')+':'+String(ahora.getMinutes()).padStart(2,'0');
+  const cuando=`${fmtF(iso(ahora))} ${ahora.getFullYear()}, ${hh} h`,quien=D?'Pareja':'Jugador';
+  const ramas=['V','F'].map(r=>({r,mm:M(mod+r)})).filter(x=>x.mm.cs.length);
+  if(!ramas.length)throw Object.assign(new Error('vacío'),{code:'vacio'});
+  const wb=new XL.Workbook();wb.creator=torneo;wb.created=ahora;
+  const bd={top:{style:'thin',color:{argb:LINE}},left:{style:'thin',color:{argb:LINE}},bottom:{style:'thin',color:{argb:LINE}},right:{style:'thin',color:{argb:LINE}}};
+  const fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}});
+  const W=[13,32,32,20,8,8,8,11,11,12],N=W.length;
+  const hoja=nom=>{const ws=wb.addWorksheet(nom,{views:[{showGridLines:false}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:.4,right:.4,top:.5,bottom:.5,header:.3,footer:.3}}});
+    ws.headerFooter={oddFooter:`&L${torneo}&C${MODS[mod]} · resultados al ${cuando}&RPágina &P de &N`};return ws};
+  const cel=(ws,r,c,v,st={})=>{const x=ws.getCell(r,c);x.value=v;x.font={name:'Calibri',size:11,...(st.font||{})};x.alignment={vertical:'middle',wrapText:true,...(st.al||{})};if(st.fill)x.fill=fill(st.fill);if(st.bd!==false)x.border=bd;if(st.fmt)x.numFmt=st.fmt;return x};
+  const cm=(ws,r,c1,c2,v,st)=>{if(c2>c1)ws.mergeCells(r,c1,r,c2);const x=cel(ws,r,c1,v,st);for(let c=c1+1;c<=c2;c++){const y=ws.getCell(r,c);if(x.border)y.border=x.border;if(x.fill)y.fill=x.fill}return x};
+  const banda=(ws,r,txt,color,sz=12,h=22)=>{cm(ws,r,1,N,txt,{font:{bold:true,size:sz,color:{argb:'FFFFFFFF'}},fill:color,al:{indent:1},bd:false});ws.getRow(r).height=h;return r+1};
+  const enc=(ws,r,cols)=>{cols.forEach(([c1,c2,txt,al])=>cm(ws,r,c1,c2,txt,{font:{bold:true,color:{argb:P.dk}},fill:P.lt,al:{horizontal:al||'center'}}));ws.getRow(r).height=20;return r+1};
+  const titulo=(ws,txt)=>{cm(ws,1,1,N,txt,{font:{bold:true,size:16,color:{argb:'FFFFFFFF'}},fill:P.dk,al:{indent:1},bd:false});ws.getRow(1).height=30;
+    cm(ws,2,1,N,`${torneo}${t.sede?' · '+t.sede:''} · Resultados capturados al ${cuando}`,{font:{italic:true,color:{argb:GRAY}},al:{indent:1},bd:false});ws.getRow(2).height=18;return 4};
+  const alto=D?32:20,used=new Set();
+  const nomHoja=s=>{let b=String(s).replace(/[\\\/\?\*\[\]:]/g,' ').slice(0,31).trim(),x=b,i=2;while(used.has(x.toLowerCase()))x=b.slice(0,28)+' '+i++;used.add(x.toLowerCase());return x};
+  const filaPartido=(ws,r,x,first,zebra)=>{const f=zebra?P.zb:undefined,wa=x.o&&x.o.w==='a',wb_=x.o&&x.o.w==='b';
+    cel(ws,r,1,first,{fill:f,al:{horizontal:'center'}});
+    cel(ws,r,2,x.ja,{fill:f,font:wa?{bold:true,color:{argb:WIN}}:{}});cel(ws,r,3,x.jb,{fill:f,font:wb_?{bold:true,color:{argb:WIN}}:{}});
+    cel(ws,r,4,x.marc||'—',{fill:f,font:{bold:!!x.o},al:{horizontal:'center'}});
+    cel(ws,r,5,x.m.h||'',{fill:f,al:{horizontal:'center'}});cel(ws,r,6,x.m.cn||'',{fill:f,al:{horizontal:'center'}});
+    const st=x.o?'Ganó '+x.gan:(x.bye?'Pasa directo: '+x.gan:x.est);
+    cm(ws,r,7,N,st,{fill:x.o?undefined:(x.est==='Pendiente'||x.est==='Pasa directo'||x.est==='Esperando rivales'||x.est==='Sin programar'?f:'FFFDECEA'),font:x.o?{color:{argb:WIN}}:{italic:true,color:{argb:GRAY}}});
+    ws.getRow(r).height=alto;return r+1};
+  const cats=[];
+  for(const{r,mm}of ramas)for(const cat of mm.cs)cats.push({r,mm,cat,d:rpCat(mm,cat)});
+  // --- Resumen ---
+  const wr=hoja('Resumen');[16,14,14,12,12,16,36,36].forEach((w,i)=>wr.getColumn(i+1).width=w);
+  cm(wr,1,1,8,`Resultados de ${MODS[mod]} · ${torneo}`,{font:{bold:true,size:16,color:{argb:'FFFFFFFF'}},fill:P.dk,al:{indent:1},bd:false});wr.getRow(1).height=30;
+  cm(wr,2,1,8,`${t.sede?t.sede+' · ':''}Resultados capturados al ${cuando}. Toca el nombre de una categoría para ir a su hoja.`,{font:{italic:true,color:{argb:GRAY}},al:{indent:1},bd:false});
+  let rr=4;['Rama','Categoría',D?'Parejas':'Jugadores','Jugados','Pendientes','Etapa','Campeón','Finalista'].forEach((h,i)=>cel(wr,rr,i+1,h,{font:{bold:true,color:{argb:'FFFFFFFF'}},fill:P.md,al:{horizontal:'center'}}));wr.getRow(rr).height=22;rr++;
+  for(const x of cats){x.hoja=nomHoja(`${RAMA[x.r]} ${x.cat}`);}
+  cats.forEach((x,i)=>{const z=i%2?P.zb:undefined,d=x.d,ca=(d.podio.find(p=>p[1]==='Campeón')||[])[0]||'',fi=(d.podio.find(p=>p[1]==='Finalista')||[])[0]||'';
+    cel(wr,rr,1,RAMA[x.r],{fill:z});cel(wr,rr,2,{text:'Cat. '+x.cat,hyperlink:`#'${x.hoja}'!A1`},{fill:z,font:{bold:true,underline:true,color:{argb:P.md}},al:{horizontal:'center'}});
+    cel(wr,rr,3,d.n,{fill:z,al:{horizontal:'center'}});cel(wr,rr,4,d.jug,{fill:z,al:{horizontal:'center'}});cel(wr,rr,5,d.pend,{fill:z,al:{horizontal:'center'}});
+    cel(wr,rr,6,d.fase,{fill:d.fase==='Terminada'?GOLD:z,font:{bold:d.fase==='Terminada'},al:{horizontal:'center'}});
+    cel(wr,rr,7,ca,{fill:ca?GOLD:z,font:{bold:true}});cel(wr,rr,8,fi,{fill:z});wr.getRow(rr).height=alto;rr++});
+  const tot=cats.reduce((a,x)=>[a[0]+x.d.jug,a[1]+x.d.pend],[0,0]);
+  cm(wr,rr,1,3,'Total',{font:{bold:true},fill:P.lt});cel(wr,rr,4,tot[0],{font:{bold:true},fill:P.lt,al:{horizontal:'center'}});cel(wr,rr,5,tot[1],{font:{bold:true},fill:P.lt,al:{horizontal:'center'}});
+  cm(wr,rr,6,8,tot[0]+tot[1]?`Avance del torneo: ${Math.round(100*tot[0]/(tot[0]+tot[1]))}% de los partidos conocidos`:'',{fill:P.lt,font:{italic:true}});rr+=2;
+  const notas=['Cómo leer este archivo:','• Una hoja por categoría con la tabla de cada grupo, sus partidos y la llave de eliminación.','• El marcador se escribe desde el punto de vista de quien ganó. Entre corchetes va la supermuerte (super tie-break), p. ej. [10-7]; [STB] cuando solo se registró quién la ganó.','• Para el desempate, la supermuerte cuenta como un set ganado 7-6.','• Orden de la tabla: partidos ganados, resultado entre los empatados (si son dos), % de sets, % de games.','• La hoja “Todos los partidos” trae la lista completa con filtros por día, categoría o jugador.'];
+  notas.forEach((s,i)=>{cm(wr,rr,1,8,s,{bd:false,font:i?{color:{argb:GRAY}}:{bold:true}});rr++});
+  // --- una hoja por categoría ---
+  for(const x of cats){const d=x.d,ws=hoja(x.hoja);W.forEach((w,i)=>ws.getColumn(i+1).width=w);
+    let r=titulo(ws,`${MODS[mod]} ${RAMA[x.r]} · Categoría ${x.cat}`);
+    cm(ws,3,1,N,`${d.n} ${D?'parejas':(x.r==='F'?'jugadoras':'jugadores')} · ${d.jug} partidos jugados · ${d.pend} pendientes · Etapa: ${d.fase}`,{font:{bold:true,color:{argb:P.dk}},al:{indent:1},bd:false});r=5;
+    if(d.podio.length){r=banda(ws,r,'PODIO',P.dk);
+      for(const[n,l]of d.podio){cel(ws,r,1,l,{font:{bold:true},fill:l==='Campeón'?GOLD:P.lt,al:{horizontal:'center'}});cm(ws,r,2,N,n,{font:{bold:l==='Campeón',size:l==='Campeón'?13:11},fill:l==='Campeón'?GOLD:undefined,al:{indent:1}});ws.getRow(r).height=alto;r++}r++}
+    if(d.grupos.length){r=banda(ws,r,'FASE DE GRUPOS',P.dk);
+      for(const{g,t:tb,ms}of d.grupos){r=banda(ws,r,`Grupo ${g.n}${tb.done?' · terminado':tb.any?' · en juego':' · por jugar'}`,P.md,11,20);
+        r=enc(ws,r,D?[[1,1,'Pos'],[2,2,'Jugador 1','left'],[3,3,'Jugador 2','left'],[4,4,'Situación'],[5,5,'PJ'],[6,6,'PG'],[7,7,'PP'],[8,8,'Sets'],[9,9,'Games'],[10,10,'% Games']]
+          :[[1,1,'Pos'],[2,3,'Jugador','left'],[4,4,'Situación'],[5,5,'PJ'],[6,6,'PG'],[7,7,'PP'],[8,8,'Sets'],[9,9,'Games'],[10,10,'% Games']]);
+        tb.st.forEach((s,i)=>{const e=x.mm.E[s.e]||{},q=!s.ret&&d.cl[s.e],f=q?P.lt:(i%2?P.zb:undefined);
+          cel(ws,r,1,s.pos+'º',{fill:f,font:{bold:true},al:{horizontal:'center'}});
+          if(D){cel(ws,r,2,e.j1||s.n,{fill:f,font:{bold:!!q}});cel(ws,r,3,e.j2||'',{fill:f,font:{bold:!!q}})}else{cm(ws,r,2,3,s.n,{fill:f,font:{bold:!!q}})}
+          cel(ws,r,4,s.ret?'Retirado':q?(tb.done?'Clasificado':'Va clasificando'):'',{fill:s.ret?'FFFDECEA':f,font:{color:{argb:s.ret?'FFB42318':q?WIN:GRAY},bold:!!q},al:{horizontal:'center'}});
+          [s.pj,s.pg,s.pj-s.pg,`${s.sg}-${s.sj-s.sg}`,`${s.jg}-${s.jj-s.jg}`].forEach((v,k)=>cel(ws,r,5+k,v,{fill:f,al:{horizontal:'center'}}));
+          cel(ws,r,10,s.jj?s.pjg:'',{fill:f,fmt:'0%',al:{horizontal:'center'}});ws.getRow(r).height=22;r++});
+        r++;r=enc(ws,r,[[1,1,'Fecha'],[2,2,quien+' A','left'],[3,3,quien+' B','left'],[4,4,'Marcador'],[5,5,'Hora'],[6,6,'Cancha'],[7,N,'Resultado','left']]);
+        ms.forEach((m,i)=>{r=filaPartido(ws,r,m,m.m.f?fmtF(m.m.f):'—',i%2)});r++}}
+    if(d.ko.length){r=banda(ws,r,'FASE FINAL (LLAVE)'+(!d.fija&&!d.c.done?' · provisional: se acomoda con las posiciones actuales de los grupos':''),P.dk,d.fija||d.c.done?12:11);
+      d.ko.forEach(rd=>{if(!rd.length)return;r=banda(ws,r,rd[0].fase==='Cuartos'?'Cuartos de final':rd[0].fase==='Octavos'?'Octavos de final':rd[0].fase,P.md,11,20);
+        r=enc(ws,r,[[1,1,'Fecha'],[2,2,quien+' A','left'],[3,3,quien+' B','left'],[4,4,'Marcador'],[5,5,'Hora'],[6,6,'Cancha'],[7,N,'Resultado','left']]);
+        rd.forEach((m,i)=>{r=filaPartido(ws,r,m,m.m.f?fmtF(m.m.f):'—',i%2)});r++})}
+    cm(ws,r+1,1,N,'El marcador va desde el punto de vista de quien ganó · [10-7] = supermuerte (cuenta 7-6 para el desempate) · Verde = clasifica a la llave.',{bd:false,font:{italic:true,size:9,color:{argb:GRAY}}})}
+  // --- todos los partidos ---
+  const wt=hoja('Todos los partidos'),cols=[['Fecha',17],['Hora',8],['Cancha',8],['Rama',10],['Categoría',11],['Fase',14],[quien+' A',32],[quien+' B',32],['Marcador',18],['Ganador',30],['Estado',20]];
+  cols.forEach(([h,w],i)=>{wt.getColumn(i+1).width=w;cel(wt,1,i+1,h,{font:{bold:true,color:{argb:'FFFFFFFF'}},fill:P.md,al:{horizontal:'center'}})});wt.getRow(1).height=22;
+  wt.views=[{state:'frozen',ySplit:1,showGridLines:false}];
+  const L=cats.flatMap(x=>x.d.todos.map(m=>({...m,rama:RAMA[x.r],cat:x.cat}))).sort((a,b)=>byWhen(a.m,b.m)||(a.m.cn||'').localeCompare(b.m.cn||'',undefined,{numeric:true}));
+  L.forEach((m,i)=>{const r=i+2,z=i%2?P.zb:undefined,[y,mo,da]=(m.m.f||'').split('-').map(Number);
+    cel(wt,r,1,m.m.f?new Date(Date.UTC(y,mo-1,da)):'Sin fecha',{fill:z,fmt:'[$-080A]ddd dd/mm/yyyy',al:{horizontal:'center'}});
+    const fw=k=>(k===5&&m.o&&m.o.w==='a')||(k===6&&m.o&&m.o.w==='b')||k===8?{bold:true,color:{argb:WIN}}:k===7?{bold:!!m.o}:k===9&&!m.o?{italic:true,color:{argb:GRAY}}:{};
+    [m.m.h,m.m.cn,m.rama,m.cat,m.fase,m.ja,m.jb,m.marc||'—',m.o?m.gan:'',m.o?'Jugado':m.est].forEach((v,k)=>cel(wt,r,k+2,v||'',{fill:z,al:{horizontal:k<5||k===7?'center':'left'},font:fw(k)}));
+    wt.getRow(r).height=alto});
+  wt.autoFilter={from:{row:1,column:1},to:{row:Math.max(1,L.length+1),column:cols.length}};
+  const buf=await wb.xlsx.writeBuffer();
+  const name=`resultados-${MODS[mod].toLowerCase()}-${slug(torneo)}-${iso(ahora)}-${hh.replace(':','')}.xlsx`;
+  return{blob:new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),name}}
 
 // ---------- render ----------
 function header(){const t=S.T[S.tid]||{};$('hEd').textContent=t.edicion||'';{const w=String(t.nombre||'Torneo').trim().split(/\s+/),first=w.shift(),rest=w.join(' ');$('hNom').closest('h1').innerHTML=`<span id="hNom">${esc(first)}</span>${t.subtitulo?`<span class="dt" id="hSub">${esc(t.subtitulo)}</span>`:'<span id="hSub"></span>'}${rest?'<br>'+esc(rest):''}`}
@@ -661,6 +771,7 @@ $('view').addEventListener('click',async e=>{const b=e.target.closest('button');
     const id=slug((o.edicion?o.edicion+' ':'')+o.nombre)+'-'+Date.now().toString(36);o.creado=Date.now();
     try{await db.doc('torneos/'+id).set(o);try{localStorage.setItem('cct-tid',id)}catch(x){}S.msg='Torneo creado. Ahora importa sus jugadores.';selTorneo(id)}catch(err){fail(err)}return}
   if(b.id==='oTpl'||b.id==='oExp'){try{const blob=await libro(b.id==='oExp');await dl.save({filename:b.id==='oExp'?slug(((S.T[S.tid]||{}).nombre)||'torneo')+'.xlsx':'plantilla-torneo.xlsx',data:blob})}catch(err){if(!err||err.code!=='declined')setSt('No se pudo generar el archivo.')}return}
+  if(b.id==='oRepS'||b.id==='oRepD'){const tx=b.textContent;b.disabled=true;b.textContent='Generando…';try{const{blob,name}=await reporte(b.id==='oRepS'?'S':'D');await dl.save({filename:name,data:blob});setSt('')}catch(err){if(!err||err.code!=='declined')setSt(err&&err.code==='vacio'?'Todavía no hay cuadros en esa modalidad.':'No se pudo generar el Excel. Revisa tu conexión e intenta de nuevo.')}finally{b.disabled=false;b.textContent=tx}return}
   if(b.id==='oImpNo'){S.imp=null;render();return}
   if(b.id==='oImp'){b.disabled=true;b.textContent='Importando…';try{const n=await aplicarImport(S.imp);S.imp=null;S.msg=`Listo: ${n} registros importados.`;render()}catch(err){fail(err)}return}
 });
