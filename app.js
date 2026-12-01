@@ -31,7 +31,8 @@ function outcome(r){if(!r)return null;
   const p=parse(r.s);if(!p)return null;let sa=0,sb=0,ga=0,gb=0;
   p.sets.forEach(([a,b],i)=>{a>b?sa++:sb++;if(i===2){if(a>b){ga+=7;gb+=6}else{ga+=6;gb+=7}}else{ga+=a;gb+=b}});
   return{w:p.w,sa,sb,ga,gb}}
-const scoreTxt=r=>r.virt?'W.O.<small>abandono</small>':r.wo?'W.O.'+(r.ab?'<small>default</small>':''):esc(String(r.s).replace(/[,;]+/g,' '));
+const setsW=(r,o)=>String(r.s).trim().split(/[\s,;]+/).filter(Boolean).map(x=>{const q=x.match(/^(\d+)[-/](\d+)(\(\d+\))?$/);if(!q||!o)return{t:x};const fb=o.w==='b',a=+q[1],b=+q[2];return{t:(fb?q[2]+'-'+q[1]:q[1]+'-'+q[2])+(q[3]||''),w:fb?b>a:a>b}});
+const scoreTxt=(r,o)=>r.virt?'W.O.<small>abandono</small>':r.wo?'W.O.'+(r.ab?'<small>default</small>':''):setsW(r,o).map(x=>x.w===undefined?esc(x.t):`<span class="${x.w?'sw':'sl'}">${esc(x.t)}</span>`).join(' ');
 
 // ---------- modelo ----------
 const K=()=>S.mod+S.rama;
@@ -115,7 +116,7 @@ function ensureRR(d,gid){const g=d.grupos[gid];if(!g)return;const n=g.m.length;d
 // ---------- vistas ----------
 function rowMatch(mm,m,showWhen){const r=eff(mm,m),o=outcome(r),ci=mm.cs.indexOf(m.cat)%5;
   const pa=`<span class="${o&&o.w==='a'?'w':''}">${nm(m.ja)}</span>`,pb=`<span class="${o&&o.w==='b'?'w':''}">${nm(m.jb)}</span>`;
-  const sc=o?`<span class="sc">${scoreTxt(r)}</span>`:`<span class="sc ${canW?'pend':'no'}">${canW?'Capturar':'Pendiente'}</span>`;
+  const sc=o?`<span class="sc">${scoreTxt(r,o)}</span>`:`<span class="sc ${canW?'pend':'no'}">${canW?'Capturar':'Pendiente'}</span>`;
   const lab=m.ko?`${esc(m.cat)} · ${m.ronda}`:`Cat. ${esc(m.cat)} · Grupo ${m.n} · ${m.a} vs ${m.b}`;
   const when=showWhen?` · ${fmtF(m.f)}${m.h?' '+m.h:''}`:'';
   const badge=m.st==='lluvia'?'<span class="badge">Suspendido por lluvia · por reprogramar</span>':m.st?'<span class="badge">Por reprogramar</span>':m.rep&&!o?'<span class="badge rep">Reprogramado</span>':'';
@@ -179,7 +180,7 @@ function vLlaves(mm){if(!mm.cs.length)return vacio(mm);if(!mm.cs.includes(S.cat)
   const qual=fija||!c.tam?'':`<div class="qual">${c.list.map((x,i)=>`<span><b>${i+1}</b>${nm(x.n)} · ${x.lab}</span>`).join('')}</div>`;
   const br=rs.length?'<div class="br">'+rs.map((ms,r)=>`<div class="rd"><h3>${rname(ms.length)}</h3><div class="rdm">${ms.map(m=>{
       const side=(e,n,s,ww)=>`<div class="${e?(ww?'w':''):'tbd'}"><span>${e?nm(n):(r===0?'BYE':'Por definir')}</span>${s?`<span class="s">${s}</span>`:''}</div>`;
-      const w=m.w;const sc=m.res?(m.res.wo?'W.O.':esc(w&&w===m.eb?String(m.res.s).trim().split(/[\s,;]+/).map(x=>x.split(/[-\/]/).reverse().join('-')).join(' '):m.res.s)):'';
+      const w=m.w;const sc=m.res?(m.res.wo?'W.O.':scoreTxt(m.res,outcome(m.res))):'';
       const when=m.f||m.h?`<div class="tbd" style="font-size:13px">${m.st?(m.st==='lluvia'?'Lluvia · por reprogramar':'Por reprogramar'):fmtF(m.f)+(m.h?' '+m.h:'')}</div>`:'';
       const inner=side(m.ea,m.ja,w&&w===m.ea?sc:'',w&&w===m.ea)+side(m.eb,m.jb,w&&w===m.eb?sc:'',w&&w===m.eb)+when;
       return canW&&m.ea&&m.eb?`<button class="km" data-m="${esc(m.rid)}">${inner}</button>`:`<div class="km">${inner}</div>`}).join('')}</div></div>`).join('')+'</div>':'';
@@ -544,21 +545,21 @@ async function libro(conDatos){const X=await loadXLSX();const wb=X.utils.book_ne
 // ---------- reporte de resultados (Excel con formato) ----------
 async function loadXLJS(){if(window.ExcelJS)return window.ExcelJS;await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';s.onload=ok;s.onerror=()=>ko(new Error('exceljs'));document.head.appendChild(s)});return window.ExcelJS}
 const rpEstado=m=>m.st==='lluvia'?'Suspendido por lluvia':m.st?'Por reprogramar':(m.f?'Pendiente':'Sin programar');
-function rpMarc(r,o){if(r.virt)return 'W.O. (abandono)';if(r.wo)return 'W.O.'+(r.ab?' (default)':'');
-  return String(r.s).trim().split(/[\s,;]+/).filter(Boolean).map((x,i)=>{const q=x.match(/^(\d+)[-/](\d+)(\(\d+\))?$/);if(!q)return x;
-    const w=o.w==='a'?q[1]:q[2],l=o.w==='a'?q[2]:q[1];if(i===2)return +w+ +l<=1?'[STB]':`[${w}-${l}]`;return w+'-'+l+(q[3]||'')}).join('   ')}
+function rpSets(r,o){return setsW(r,o).map((x,i)=>{if(i!==2||x.w===undefined)return x;const[a,b]=x.t.split('-');return{t:+a+ +b<=1?'[STB]':`[${x.t}]`,w:x.w}})}
+function rpMarc(r,o){if(r.virt)return 'W.O. (abandono)';if(r.wo)return 'W.O.'+(r.ab?' (default)':'');return rpSets(r,o).map(x=>x.t).join('   ')}
+const rpRich=(x,bold)=>{if(!x.o||!x.r||x.r.wo||x.r.virt)return x.marc||'—';const ps=rpSets(x.r,x.o);return{richText:ps.flatMap((p,i)=>[...(i?[{text:'   ',font:{name:'Calibri',size:11}}]:[]),{text:p.t,font:{name:'Calibri',size:11,bold,color:{argb:p.w===undefined?'FF111827':p.w?'FF1B7F3B':'FFC0262D'}}}])}};
 function rpCuando(m){return [m.f?fmtF(m.f):'',m.h].filter(Boolean).join(' · ')}
 function rpCat(mm,cat){
   const gs=mm.G.filter(g=>g.cat===cat),c=clasif(mm,cat),cl=Object.fromEntries(c.list.map(x=>[x.e,x.lab]));
   const grupos=gs.map(g=>{const t=tabla(mm,g);
-    const ms=g.ms.map(m=>{const r=eff(mm,m),o=outcome(r);return{m,fase:'Grupo '+g.n,ja:m.ja,jb:m.jb,o,marc:o?rpMarc(r,o):'',gan:o?(o.w==='a'?m.ja:m.jb):'',est:o?'Jugado':rpEstado(m)}});
+    const ms=g.ms.map(m=>{const r=eff(mm,m),o=outcome(r);return{m,r,fase:'Grupo '+g.n,ja:m.ja,jb:m.jb,o,marc:o?rpMarc(r,o):'',gan:o?(o.w==='a'?m.ja:m.jb):'',est:o?'Jugado':rpEstado(m)}});
     return{g,t,ms}});
   const rs=c.tam?rondas(mm,cat):[],sl=c.tam?slots(mm,cat):{sl:[],fija:false};
   const ko=rs.map((ms,ri)=>ms.map((m,i)=>{const lab=k=>{if(ri||sl.fija)return '';const x=sl.sl[2*i+k];return x&&x.lab?' ('+x.lab+')':''};
       const nA=m.ea?m.ja+lab(0):(ri===0&&m.eb?'— (bye)':'Por definir'),nB=m.eb?m.jb+lab(1):(ri===0&&m.ea?'— (bye)':'Por definir');
       if(ri===0&&!m.ea&&!m.eb)return null;
       const o=m.res?outcome(m.res):null,bye=ri===0&&!!m.ea!==!!m.eb;
-      return{m,fase:m.ronda,ja:nA,jb:nB,o,marc:o?rpMarc(m.res,o):'',gan:m.w?nombreE(mm.E[m.w]):'',est:o?'Jugado':bye?'Pasa directo':(m.ea&&m.eb?rpEstado(m):'Esperando rivales'),bye}}).filter(Boolean));
+      return{m,r:m.res,fase:m.ronda,ja:nA,jb:nB,o,marc:o?rpMarc(m.res,o):'',gan:m.w?nombreE(mm.E[m.w]):'',est:o?'Jugado':bye?'Pasa directo':(m.ea&&m.eb?rpEstado(m):'Esperando rivales'),bye}}).filter(Boolean));
   const fin=rs.length?rs[rs.length-1][0]:null;
   const fase=fin&&fin.w&&fin.ea&&fin.eb?'Terminada':(rs.length&&(c.done||rs.flat().some(m=>m.res)))?'Fase final':(!rs.length&&gs.length&&gs.every(g=>tabla(mm,g).done))?'Terminada':'Fase de grupos';
   const todos=[...grupos.flatMap(x=>x.ms),...ko.flat().filter(x=>!x.bye&&x.m.ea&&x.m.eb)];
@@ -588,7 +589,7 @@ async function reporte(mod){const XL=await loadXLJS(),t=S.T[S.tid]||{},D=mod==='
   const filaPartido=(ws,r,x,first,zebra)=>{const f=zebra?P.zb:undefined,wa=x.o&&x.o.w==='a',wb_=x.o&&x.o.w==='b';
     cel(ws,r,1,first,{fill:f,al:{horizontal:'center'}});
     cel(ws,r,2,x.ja,{fill:f,font:wa?{bold:true,color:{argb:WIN}}:{}});cel(ws,r,3,x.jb,{fill:f,font:wb_?{bold:true,color:{argb:WIN}}:{}});
-    cel(ws,r,4,x.marc||'—',{fill:f,font:{bold:!!x.o},al:{horizontal:'center'}});
+    cel(ws,r,4,rpRich(x,true),{fill:f,font:{bold:!!x.o},al:{horizontal:'center'}});
     cel(ws,r,5,x.m.h||'',{fill:f,al:{horizontal:'center'}});cel(ws,r,6,x.m.cn||'',{fill:f,al:{horizontal:'center'}});
     const st=x.o?'Ganó '+x.gan:(x.bye?'Pasa directo: '+x.gan:x.est);
     cm(ws,r,7,N,st,{fill:x.o?undefined:(x.est==='Pendiente'||x.est==='Pasa directo'||x.est==='Esperando rivales'||x.est==='Sin programar'?f:'FFFDECEA'),font:x.o?{color:{argb:WIN}}:{italic:true,color:{argb:GRAY}}});
@@ -609,7 +610,7 @@ async function reporte(mod){const XL=await loadXLJS(),t=S.T[S.tid]||{},D=mod==='
   const tot=cats.reduce((a,x)=>[a[0]+x.d.jug,a[1]+x.d.pend],[0,0]);
   cm(wr,rr,1,3,'Total',{font:{bold:true},fill:P.lt});cel(wr,rr,4,tot[0],{font:{bold:true},fill:P.lt,al:{horizontal:'center'}});cel(wr,rr,5,tot[1],{font:{bold:true},fill:P.lt,al:{horizontal:'center'}});
   cm(wr,rr,6,8,tot[0]+tot[1]?`Avance del torneo: ${Math.round(100*tot[0]/(tot[0]+tot[1]))}% de los partidos conocidos`:'',{fill:P.lt,font:{italic:true}});rr+=2;
-  const notas=['Cómo leer este archivo:','• Una hoja por categoría con la tabla de cada grupo, sus partidos y la llave de eliminación.','• El marcador se escribe desde el punto de vista de quien ganó. Entre corchetes va la supermuerte (super tie-break), p. ej. [10-7]; [STB] cuando solo se registró quién la ganó.','• Para el desempate, la supermuerte cuenta como un set ganado 7-6.','• Orden de la tabla: partidos ganados, resultado entre los empatados (si son dos), % de sets, % de games.','• La hoja “Todos los partidos” trae la lista completa con filtros por día, categoría o jugador.'];
+  const notas=['Cómo leer este archivo:','• Una hoja por categoría con la tabla de cada grupo, sus partidos y la llave de eliminación.','• El marcador se escribe desde el punto de vista de quien ganó: en verde los sets que ganó y en rojo el que perdió. Entre corchetes va la supermuerte (super tie-break), p. ej. [10-7]; [STB] cuando solo se registró quién la ganó.','• Para el desempate, la supermuerte cuenta como un set ganado 7-6.','• Orden de la tabla: partidos ganados, resultado entre los empatados (si son dos), % de sets, % de games.','• La hoja “Todos los partidos” trae la lista completa con filtros por día, categoría o jugador.'];
   notas.forEach((s,i)=>{cm(wr,rr,1,8,s,{bd:false,font:i?{color:{argb:GRAY}}:{bold:true}});rr++});
   // --- una hoja por categoría ---
   for(const x of cats){const d=x.d,ws=hoja(x.hoja);W.forEach((w,i)=>ws.getColumn(i+1).width=w);
@@ -633,7 +634,7 @@ async function reporte(mod){const XL=await loadXLJS(),t=S.T[S.tid]||{},D=mod==='
       d.ko.forEach(rd=>{if(!rd.length)return;r=banda(ws,r,rd[0].fase==='Cuartos'?'Cuartos de final':rd[0].fase==='Octavos'?'Octavos de final':rd[0].fase,P.md,11,20);
         r=enc(ws,r,[[1,1,'Fecha'],[2,2,quien+' A','left'],[3,3,quien+' B','left'],[4,4,'Marcador'],[5,5,'Hora'],[6,6,'Cancha'],[7,N,'Resultado','left']]);
         rd.forEach((m,i)=>{r=filaPartido(ws,r,m,m.m.f?fmtF(m.m.f):'—',i%2)});r++})}
-    cm(ws,r+1,1,N,'El marcador va desde el punto de vista de quien ganó · [10-7] = supermuerte (cuenta 7-6 para el desempate) · Verde = clasifica a la llave.',{bd:false,font:{italic:true,size:9,color:{argb:GRAY}}})}
+    cm(ws,r+1,1,N,'El marcador va desde el punto de vista de quien ganó (verde = set ganado, rojo = set perdido) · [10-7] = supermuerte (cuenta 7-6 para el desempate) · Verde = clasifica a la llave.',{bd:false,font:{italic:true,size:9,color:{argb:GRAY}}})}
   // --- todos los partidos ---
   const wt=hoja('Todos los partidos'),cols=[['Fecha',17],['Hora',8],['Cancha',8],['Rama',10],['Categoría',11],['Fase',14],[quien+' A',32],[quien+' B',32],['Marcador',18],['Ganador',30],['Estado',20]];
   cols.forEach(([h,w],i)=>{wt.getColumn(i+1).width=w;cel(wt,1,i+1,h,{font:{bold:true,color:{argb:'FFFFFFFF'}},fill:P.md,al:{horizontal:'center'}})});wt.getRow(1).height=22;
@@ -642,7 +643,7 @@ async function reporte(mod){const XL=await loadXLJS(),t=S.T[S.tid]||{},D=mod==='
   L.forEach((m,i)=>{const r=i+2,z=i%2?P.zb:undefined,[y,mo,da]=(m.m.f||'').split('-').map(Number);
     cel(wt,r,1,m.m.f?new Date(Date.UTC(y,mo-1,da)):'Sin fecha',{fill:z,fmt:'[$-080A]ddd dd/mm/yyyy',al:{horizontal:'center'}});
     const fw=k=>(k===5&&m.o&&m.o.w==='a')||(k===6&&m.o&&m.o.w==='b')||k===8?{bold:true,color:{argb:WIN}}:k===7?{bold:!!m.o}:k===9&&!m.o?{italic:true,color:{argb:GRAY}}:{};
-    [m.m.h,m.m.cn,m.rama,m.cat,m.fase,m.ja,m.jb,m.marc||'—',m.o?m.gan:'',m.o?'Jugado':m.est].forEach((v,k)=>cel(wt,r,k+2,v||'',{fill:z,al:{horizontal:k<5||k===7?'center':'left'},font:fw(k)}));
+    [m.m.h,m.m.cn,m.rama,m.cat,m.fase,m.ja,m.jb,rpRich(m,true),m.o?m.gan:'',m.o?'Jugado':m.est].forEach((v,k)=>cel(wt,r,k+2,v||'',{fill:z,al:{horizontal:k<5||k===7?'center':'left'},font:fw(k)}));
     wt.getRow(r).height=alto});
   wt.autoFilter={from:{row:1,column:1},to:{row:Math.max(1,L.length+1),column:cols.length}};
   const buf=await wb.xlsx.writeBuffer();
